@@ -226,9 +226,9 @@ export const DEFAULT_WIDGETS = [
 
 // Homepage block order (below the hero)
 export const HOME_DEFAULT_WIDGETS = [
+  'price-comparison',    // Multi-Species Chart
   'news-latest',         // Latest News
   'ai-signals',          // AI Trading Signals
-  'price-comparison',    // Multi-Species Chart
   'market-stats',        // Platform Stats
   'trust',               // Trust & Security
   'marketplace-tiles',   // Navigation Tiles
