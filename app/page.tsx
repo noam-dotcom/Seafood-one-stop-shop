@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ShoppingCart, TrendingUp, Activity, Sparkles, Settings2, GripVertical, Eye, EyeOff, RotateCcw, Check, Bot, Clock, Users, X, ExternalLink, Globe, Star, Shield, ArrowLeft, Building2, MapPin, Package, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { WIDGET_REGISTRY } from '@/components/widgets'
-import { WIDGET_DEFS, DEFAULT_WIDGETS, STORAGE_KEY, type WidgetDef, type DashboardPrefs } from '@/lib/widgetDefs'
+import { WIDGET_DEFS, HOME_DEFAULT_WIDGETS, STORAGE_KEY, type WidgetDef, type DashboardPrefs } from '@/lib/widgetDefs'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
@@ -781,10 +781,10 @@ export default function HomePage() {
         setWidgets(ordered)
         setHidden(new Set(prefs.hidden))
       } else {
-        setWidgets(WIDGET_DEFS.filter(w => DEFAULT_WIDGETS.includes(w.id)))
+        setWidgets(HOME_DEFAULT_WIDGETS.map(id => WIDGET_DEFS.find(w => w.id === id)).filter(Boolean) as WidgetDef[])
       }
     } catch {
-      setWidgets(WIDGET_DEFS.filter(w => DEFAULT_WIDGETS.includes(w.id)))
+      setWidgets(HOME_DEFAULT_WIDGETS.map(id => WIDGET_DEFS.find(w => w.id === id)).filter(Boolean) as WidgetDef[])
     }
   }, [])
 
@@ -812,7 +812,7 @@ export default function HomePage() {
   }
 
   const resetPrefs = () => {
-    const defaults = WIDGET_DEFS.filter(w => DEFAULT_WIDGETS.includes(w.id))
+    const defaults = HOME_DEFAULT_WIDGETS.map(id => WIDGET_DEFS.find(w => w.id === id)).filter(Boolean) as WidgetDef[]
     setWidgets(defaults)
     setHidden(new Set())
     localStorage.removeItem(STORAGE_KEY)

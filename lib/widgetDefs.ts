@@ -224,6 +224,17 @@ export const DEFAULT_WIDGETS = [
   'marketplace-deals',   // Smart Features CTA
 ]
 
+// Homepage block order (below the hero)
+export const HOME_DEFAULT_WIDGETS = [
+  'news-latest',         // Latest News
+  'ai-signals',          // AI Trading Signals
+  'price-comparison',    // Multi-Species Chart
+  'market-stats',        // Platform Stats
+  'trust',               // Trust & Security
+  'marketplace-tiles',   // Navigation Tiles
+  'marketplace-deals',   // Smart Features CTA
+]
+
 export const STORAGE_KEY = 'seafood-dashboard-prefs-v2'
 
 export interface DashboardPrefs {
