@@ -132,6 +132,151 @@ const MINI_PRICES = [
   },
 ]
 
+// ── Fresh seafood ticker data (live / day-boat prices, USD/kg) ────────
+const FRESH_PRICES = [
+  {
+    species: '🦞 Lobster', price: '$34.20', change: '+2.8%', up: true, detail: 'Cold Water Live',
+    categoryKey: 'Lobster',
+    sources: [
+      { source: 'NOAA',        price: 32.50, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'EUMOFA',      price: 33.20, free: true,  freq: 'Daily',     url: 'https://eumofa.eu/' },
+      { source: 'GLOBEFISH',   price: 33.50, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'Urner Barry', price: 34.20, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'SeafoodSrc',  price: 34.50, free: false, freq: 'Weekly',    url: 'https://www.seafoodsource.com/pricing' },
+    ],
+    forms: [
+      { name: 'Live',           multiplier: 1.00 },
+      { name: 'Whole Cooked',   multiplier: 1.18 },
+      { name: 'Tail (Fresh)',   multiplier: 1.42 },
+      { name: 'Claw & Knuckle', multiplier: 1.28 },
+    ],
+  },
+  {
+    species: '🐟 Atl. Salmon', price: '$6.20', change: '+1.4%', up: true, detail: 'Fresh Fillet',
+    categoryKey: 'Atlantic Salmon',
+    sources: [
+      { source: 'GLOBEFISH',   price: 5.90, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'EUMOFA',      price: 5.95, free: true,  freq: 'Daily',     url: 'https://eumofa.eu/' },
+      { source: 'SSB Norway',  price: 6.00, free: true,  freq: 'Weekly',    url: 'https://www.ssb.no/en/utenriksokonomi/utenrikshandel/statistikk/eksport-av-laks' },
+      { source: 'Urner Barry', price: 6.20, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'SeafoodSrc',  price: 6.25, free: false, freq: 'Weekly',    url: 'https://www.seafoodsource.com/pricing' },
+      { source: 'Expana',      price: 6.15, free: false, freq: 'Varies',    url: 'https://www.expanamarkets.com/markets/protein/seafood/' },
+    ],
+    forms: [
+      { name: 'Whole Fresh',      multiplier: 1.00 },
+      { name: 'Fillet Skin-On',   multiplier: 1.30 },
+      { name: 'Fillet Skinless',  multiplier: 1.40 },
+      { name: 'Portion',          multiplier: 1.48 },
+    ],
+  },
+  {
+    species: '🦀 King Crab', price: '$68.00', change: '+5.2%', up: true, detail: 'Alaska Live',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'NOAA',        price: 64.00, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'GLOBEFISH',   price: 65.50, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'Urner Barry', price: 68.00, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'SeafoodSrc',  price: 68.50, free: false, freq: 'Weekly',    url: 'https://www.seafoodsource.com/pricing' },
+      { source: 'Mintec',      price: 67.20, free: false, freq: 'Varies',    url: 'https://www.mintecglobal.com/global-fishing-seafood-industries' },
+    ],
+    forms: [
+      { name: 'Live',         multiplier: 1.00 },
+      { name: 'Legs (Fresh)', multiplier: 1.22 },
+      { name: 'Clusters',     multiplier: 1.18 },
+      { name: 'Meat',         multiplier: 1.55 },
+    ],
+  },
+  {
+    species: '🐟 Bluefin Tuna', price: '$88.00', change: '+3.1%', up: true, detail: 'Sashimi Grade',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'Tokyo Mkt',   price: 84.00, free: true,  freq: 'Monthly',   url: 'https://www.shijou.metro.tokyo.lg.jp/torihiki/geppo/' },
+      { source: 'GLOBEFISH',   price: 85.50, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'NOAA',        price: 86.00, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'Urner Barry', price: 88.00, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'Tridge',      price: 87.50, free: false, freq: 'Varies',    url: 'https://www.tridge.com/about/data-analytics/price' },
+      { source: 'UCN',         price: 88.50, free: false, freq: 'Varies',    url: 'https://www.undercurrentnews.com/prices-landing/' },
+    ],
+    forms: [
+      { name: 'Whole',         multiplier: 1.00 },
+      { name: 'Fillet',        multiplier: 1.20 },
+      { name: 'Loin',          multiplier: 1.38 },
+      { name: 'Sashimi Cut',   multiplier: 1.55 },
+      { name: 'Toro (Belly)',  multiplier: 2.20 },
+    ],
+  },
+  {
+    species: '🐟 Sea Bass', price: '$9.20', change: '-0.8%', up: false, detail: 'Mediterranean Fresh',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'EUMOFA',      price: 8.80, free: true,  freq: 'Daily',     url: 'https://eumofa.eu/' },
+      { source: 'GLOBEFISH',   price: 8.95, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'Expana',      price: 9.10, free: false, freq: 'Varies',    url: 'https://www.expanamarkets.com/markets/protein/seafood/' },
+      { source: 'Mintec',      price: 9.20, free: false, freq: 'Varies',    url: 'https://www.mintecglobal.com/global-fishing-seafood-industries' },
+      { source: 'SeafoodSrc',  price: 9.30, free: false, freq: 'Weekly',    url: 'https://www.seafoodsource.com/pricing' },
+    ],
+    forms: [
+      { name: 'Whole Fresh',   multiplier: 1.00 },
+      { name: 'Gutted & Gilled', multiplier: 1.14 },
+      { name: 'Fillet',        multiplier: 1.46 },
+      { name: 'Portion',       multiplier: 1.58 },
+    ],
+  },
+  {
+    species: '🐟 Atlantic Halibut', price: '$18.50', change: '+1.6%', up: true, detail: 'Day-Boat Whole',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'NOAA',        price: 17.50, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'GLOBEFISH',   price: 17.80, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'EUMOFA',      price: 18.00, free: true,  freq: 'Daily',     url: 'https://eumofa.eu/' },
+      { source: 'Urner Barry', price: 18.50, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'SeafoodSrc',  price: 18.80, free: false, freq: 'Weekly',    url: 'https://www.seafoodsource.com/pricing' },
+    ],
+    forms: [
+      { name: 'Whole Fresh',   multiplier: 1.00 },
+      { name: 'Fillet',        multiplier: 1.38 },
+      { name: 'Steak',         multiplier: 1.28 },
+      { name: 'Cheeks',        multiplier: 1.70 },
+    ],
+  },
+  {
+    species: '🐟 Atlantic Cod', price: '$8.20', change: '-1.1%', up: false, detail: 'Fresh Fillet',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'GLOBEFISH',   price: 7.80, free: true,  freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'EUMOFA',      price: 7.90, free: true,  freq: 'Daily',     url: 'https://eumofa.eu/' },
+      { source: 'NOAA',        price: 8.00, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'Urner Barry', price: 8.20, free: false, freq: 'Biweekly',  url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'Mintec',      price: 8.10, free: false, freq: 'Varies',    url: 'https://www.mintecglobal.com/global-fishing-seafood-industries' },
+      { source: 'UCN',         price: 8.15, free: false, freq: 'Varies',    url: 'https://www.undercurrentnews.com/prices-landing/' },
+    ],
+    forms: [
+      { name: 'Whole Fresh',   multiplier: 1.00 },
+      { name: 'Fillet Skin-On', multiplier: 1.36 },
+      { name: 'Fillet Skinless', multiplier: 1.44 },
+      { name: 'Loin',          multiplier: 1.52 },
+      { name: 'Salt Cod',      multiplier: 1.80 },
+    ],
+  },
+  {
+    species: '🐡 Mahi-Mahi', price: '$10.40', change: '+0.9%', up: true, detail: 'Wild Caught',
+    categoryKey: 'Fresh Seafood',
+    sources: [
+      { source: 'NOAA',        price: 9.80, free: true,  freq: 'Daily',     url: 'https://www.fisheries.noaa.gov/national/sustainable-fisheries/fishery-market-news' },
+      { source: 'GLOBEFISH',   price: 10.00, free: true, freq: 'Weekly',    url: 'https://www.fao.org/in-action/globefish/prices/en' },
+      { source: 'Tridge',      price: 10.20, free: false, freq: 'Varies',   url: 'https://www.tridge.com/about/data-analytics/price' },
+      { source: 'Urner Barry', price: 10.40, free: false, freq: 'Biweekly', url: 'https://www.urnerbarry.com/Markets' },
+      { source: 'SeafoodSrc',  price: 10.50, free: false, freq: 'Weekly',   url: 'https://www.seafoodsource.com/pricing' },
+    ],
+    forms: [
+      { name: 'Whole Fresh',   multiplier: 1.00 },
+      { name: 'Fillet',        multiplier: 1.38 },
+      { name: 'Steak',         multiplier: 1.28 },
+      { name: 'Portion',       multiplier: 1.44 },
+    ],
+  },
+]
+
 type PriceItem = typeof MINI_PRICES[0]
 
 // ── Price Sources Modal ───────────────────────────────────────────────
@@ -726,11 +871,11 @@ export default function HomePage() {
             <Globe className="w-4 h-4 flex-shrink-0" /> Explore Platform
           </Link>
         </div>
-        {/* Live price ticker */}
+        {/* Live price tickers – two rows, opposite scroll directions */}
         <div className="absolute bottom-0 left-0 right-0 bg-black/25 backdrop-blur-sm border-t border-white/10 overflow-hidden">
 
           {/* Row 1 — Frozen Seafood → scrolls LEFT */}
-          <div className="flex items-center h-10">
+          <div className="flex items-center h-10 border-b border-white/10">
             <div className="flex-shrink-0 flex items-center gap-1.5 px-4 h-full bg-sky-500/25 border-r border-white/10 z-10">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
               <Activity className="w-3 h-3 text-sky-300" />
@@ -759,15 +904,55 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Row 2 — Fresh Seafood → scrolls RIGHT */}
+          <div className="flex items-center h-10">
+            <div className="flex-shrink-0 flex items-center gap-1.5 px-4 h-full bg-emerald-500/25 border-r border-white/10 z-10">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <Activity className="w-3 h-3 text-emerald-300" />
+              <span className="text-white/90 text-xs font-bold tracking-widest whitespace-nowrap">FRESH</span>
+            </div>
+            <div className="flex-1 overflow-hidden relative">
+              <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/20 to-transparent z-10 pointer-events-none" />
+              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/20 to-transparent z-10 pointer-events-none" />
+              <div className="ticker-track-reverse flex items-center gap-0 w-max">
+                {[...FRESH_PRICES, ...FRESH_PRICES, ...FRESH_PRICES].map((p, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setSelectedPrice(FRESH_PRICES[i % FRESH_PRICES.length] as typeof MINI_PRICES[0])}
+                    className="flex items-center gap-2 whitespace-nowrap px-6 h-10 hover:bg-white/10 transition-colors cursor-pointer rounded"
+                  >
+                    <span className="text-white/85 text-sm font-medium">{p.species}</span>
+                    <span className="text-white font-bold text-sm">{p.price}/kg</span>
+                    <span className={`text-xs font-semibold flex items-center gap-0.5 ${p.up ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {p.up ? '▲' : '▼'} {p.change}
+                    </span>
+                    <span className="text-white/35 text-xs">{p.detail}</span>
+                    <span className="text-white/15 ms-4">|</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <style>{`
             @keyframes ticker-scroll {
               0%   { transform: translateX(0); }
               100% { transform: translateX(-33.333%); }
             }
+            @keyframes ticker-scroll-reverse {
+              0%   { transform: translateX(-33.333%); }
+              100% { transform: translateX(0); }
+            }
             .ticker-track {
               animation: ticker-scroll 40s linear infinite;
             }
             .ticker-track:hover {
+              animation-play-state: paused;
+            }
+            .ticker-track-reverse {
+              animation: ticker-scroll-reverse 38s linear infinite;
+            }
+            .ticker-track-reverse:hover {
               animation-play-state: paused;
             }
           `}</style>
