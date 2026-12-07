@@ -1176,6 +1176,10 @@ const LanguageContext = createContext<LanguageContextType>({
   dir: 'ltr',
 })
 
+// While true, the app shows English only and the language picker is hidden.
+// The other translations stay in this file; set to false to bring them back.
+export const ENGLISH_ONLY = true
+
 // Increment this to force-reset all users' saved language to English
 const LANG_STORAGE_VERSION = '2'
 
@@ -1184,6 +1188,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   // Load from localStorage on mount, with version-based reset
   useEffect(() => {
+    if (ENGLISH_ONLY) return
     try {
       const version = localStorage.getItem('seahub-lang-v')
       if (version !== LANG_STORAGE_VERSION) {
@@ -1203,6 +1208,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setLang = useCallback((newLang: LangCode) => {
+    if (ENGLISH_ONLY) return
     setLangState(newLang)
     try {
       localStorage.setItem('seahub-language', newLang)

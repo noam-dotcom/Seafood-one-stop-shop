@@ -11,7 +11,7 @@ import {
   Shield, Briefcase, Package, ChevronRight, Star, AlertCircle, Users, Database, Brain, Palette, Timer, Wrench
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useLanguage, useT, SUPPORTED_LANGUAGES, type LangCode } from '@/lib/i18n'
+import { useLanguage, useT, SUPPORTED_LANGUAGES, ENGLISH_ONLY, type LangCode } from '@/lib/i18n'
 
 const NAV_ITEMS = [
   { tKey: 'nav.buy',       href: '/marketplace/buy',       icon: ShoppingCart, color: 'text-ocean-600',   activeBg: 'bg-ocean-600' },
@@ -1142,7 +1142,8 @@ export default function Navbar() {
                 <Search className="w-5 h-5" />
               </button>
 
-              {/* Language selector */}
+              {/* Language selector (hidden while the app is English-only) */}
+              {!ENGLISH_ONLY && (
               <div className="relative">
                 <button onClick={() => setLangOpen(!langOpen)}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors text-sm font-medium">
@@ -1168,6 +1169,7 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
+              )}
 
               {/* Notifications */}
               <button className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors hidden sm:flex">
