@@ -53,7 +53,16 @@ The admin panel (`/admin`) requires these variables. See `.env.example`. Set the
 
 The login is checked on the server (`app/api/admin/login`), which sets a signed HttpOnly cookie. `proxy.ts` blocks `/admin` and `/api/admin/*` without a valid session. Changing `ADMIN_SESSION_SECRET` signs out every active session.
 
-All variables exposed to the browser must be prefixed with `NEXT_PUBLIC_`. The admin variables must **not** be.
+The HS Code Specialist (`/support-tools?tool=hs-code`) reads product photos with an AI vision model through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway), via `app/api/hs-code/analyze`. Without credentials the tool still works; users answer the questions themselves.
+
+| Variable | Description |
+|---|---|
+| `AI_GATEWAY_API_KEY` | Only needed outside Vercel (for example local development without `vercel env pull`). Vercel deployments authenticate automatically. |
+| `AI_GATEWAY_MODEL` | Optional. A vision model id from `https://ai-gateway.vercel.sh/v1/models`. Default: `anthropic/claude-sonnet-5.5`. |
+
+Each photo costs roughly 1–2 US cents with the default model. Set a budget in the Vercel dashboard under **AI Gateway → Budgets**. The route also limits each visitor to 10 photos per 10 minutes.
+
+All variables exposed to the browser must be prefixed with `NEXT_PUBLIC_`. The admin and AI variables must **not** be.
 
 ### Scripts
 
