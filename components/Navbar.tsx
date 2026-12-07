@@ -112,6 +112,32 @@ function RegisterModal({ onClose }: { onClose: () => void }) {
   const [adminPass, setAdminPass] = useState('')
   const [adminError, setAdminError] = useState('')
   const [adminShowPass, setAdminShowPass] = useState(false)
+  const [adminLoading, setAdminLoading] = useState(false)
+
+  const submitAdminLogin = async () => {
+    if (adminLoading) return
+    setAdminLoading(true)
+    setAdminError('')
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: adminUser, password: adminPass }),
+      })
+      if (res.ok) {
+        setAdminPass('')
+        onClose()
+        router.push('/admin')
+        return
+      }
+      const data = await res.json().catch(() => ({}))
+      setAdminError(data.error ?? 'Invalid username or password')
+    } catch {
+      setAdminError('Network error. Please try again.')
+    } finally {
+      setAdminLoading(false)
+    }
+  }
 
   const [form, setForm] = useState({
     // Personal
@@ -406,13 +432,7 @@ function RegisterModal({ onClose }: { onClose: () => void }) {
                       value={adminPass}
                       onChange={e => { setAdminPass(e.target.value); setAdminError('') }}
                       onKeyDown={e => {
-                        if (e.key === 'Enter') {
-                          if (adminUser === 'noam' && adminPass === 'noamlironws') {
-                            onClose(); router.push('/admin')
-                          } else {
-                            setAdminError('Invalid username or password')
-                          }
-                        }
+                        if (e.key === 'Enter') submitAdminLogin()
                       }}
                       placeholder="Enter password"
                       className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 pr-10"
@@ -436,16 +456,11 @@ function RegisterModal({ onClose }: { onClose: () => void }) {
                 )}
 
                 <button
-                  onClick={() => {
-                    if (adminUser === 'noam' && adminPass === 'noamlironws') {
-                      onClose(); router.push('/admin')
-                    } else {
-                      setAdminError('Invalid username or password')
-                    }
-                  }}
-                  className="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+                  onClick={submitAdminLogin}
+                  disabled={adminLoading}
+                  className="w-full py-2.5 disabled:opacity-60 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
                 >
-                  <Lock className="w-4 h-4" />Enter Admin Panel
+                  <Lock className="w-4 h-4" />{adminLoading ? 'Signing in…' : 'Enter Admin Panel'}
                 </button>
 
                 <button

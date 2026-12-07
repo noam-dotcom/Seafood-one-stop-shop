@@ -4,7 +4,7 @@ The Bloomberg + Alibaba + LinkedIn of the seafood world. A B2B marketplace with 
 
 ## Tech Stack
 
-- **Framework:** Next.js 14 (App Router)
+- **Framework:** Next.js 16 (App Router), React 19
 - **Styling:** Tailwind CSS + Radix UI
 - **Charts:** Recharts
 - **Animations:** Framer Motion
@@ -43,15 +43,17 @@ The `.npmrc` file at the repo root sets `legacy-peer-deps=true`, so Vercel's ins
 
 ### Environment variables
 
-This project currently has no required environment variables. If you add backend integrations (e.g. a database, auth provider, or AI API), add them in the Vercel dashboard under **Settings → Environment Variables** and create a `.env.local` file locally — never commit it (already excluded by `.gitignore`).
+The admin panel (`/admin`) requires these variables. See `.env.example`. Set them in the Vercel dashboard under **Settings → Environment Variables**, and in `.env.local` for local development (never commit it, it is excluded by `.gitignore`).
 
-Example `.env.local`:
-```
-NEXT_PUBLIC_API_URL=https://your-api.com
-DATABASE_URL=postgresql://...
-```
+| Variable | Description |
+|---|---|
+| `ADMIN_USERNAME` | Admin login username |
+| `ADMIN_PASSWORD_HASH` | scrypt hash of the admin password. Generate with `npm run admin:hash -- "<password>"` |
+| `ADMIN_SESSION_SECRET` | Random string (32+ chars) used to sign the admin session cookie. Generate with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 
-All variables exposed to the browser must be prefixed with `NEXT_PUBLIC_`.
+The login is checked on the server (`app/api/admin/login`), which sets a signed HttpOnly cookie. `proxy.ts` blocks `/admin` and `/api/admin/*` without a valid session. Changing `ADMIN_SESSION_SECRET` signs out every active session.
+
+All variables exposed to the browser must be prefixed with `NEXT_PUBLIC_`. The admin variables must **not** be.
 
 ### Scripts
 
@@ -60,6 +62,7 @@ npm run dev      # Start dev server on :3000
 npm run build    # Production build
 npm run start    # Serve production build locally
 npm run lint     # ESLint check
+npm run admin:hash -- "<password>"  # Generate ADMIN_PASSWORD_HASH
 ```
 
 ## Project Structure

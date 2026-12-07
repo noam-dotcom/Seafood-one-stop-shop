@@ -5,7 +5,7 @@ import {
   Plus, Search, Edit2, Trash2, ChevronDown, ChevronRight,
   Shield, Star, Package, Users, TrendingUp, Filter,
   Download, RefreshCw, X, CheckCircle, AlertCircle, Info,
-  Globe, Award, Layers, Database, Zap, BarChart3, Eye, ExternalLink,
+  Globe, Award, Layers, Database, Zap, BarChart3, Eye, ExternalLink, LogOut,
 } from 'lucide-react'
 import {
   getAllStaticProducts, PRODUCERS, PLATFORM_CATEGORIES, PLATFORM_SUPPLY_CAP,
@@ -795,6 +795,15 @@ export default function AdminPage() {
                 className="flex items-center gap-2 px-5 py-2 bg-white text-ocean-800 hover:bg-ocean-50 rounded-xl text-sm font-semibold transition-colors shadow-lg"
               >
                 <Plus className="w-4 h-4" /> Add New Item
+              </button>
+              <button
+                onClick={async () => {
+                  await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
+                  window.location.href = '/'
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-sm font-medium transition-colors"
+              >
+                <LogOut className="w-4 h-4" /> Log out
               </button>
             </div>
           </div>
