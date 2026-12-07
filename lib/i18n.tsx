@@ -23,7 +23,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── ENGLISH ────────────────────────────────────────────────────────
   en: {
     'nav.buy': 'Buy', 'nav.sell': 'Sell', 'nav.groupBuy': 'Group Buy',
-    'nav.prices': 'Prices', 'nav.news': 'News', 'nav.knowledge': 'Knowledge',
+    'nav.prices': 'Prices', 'nav.news': 'My News', 'nav.knowledge': 'Knowledge Center',
+    'nav.lastMoment': 'Last Moment Sell', 'nav.supportTools': 'Support Tools',
     'nav.recipes': 'Recipes', 'nav.admin': 'Admin',
     'nav.aiBuyer': 'AI Buyer', 'nav.aiPackaging': 'AI Packaging',
     'nav.myAccount': 'My Account', 'nav.register': 'Register',
@@ -189,7 +190,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── SPANISH ────────────────────────────────────────────────────────
   es: {
     'nav.buy': 'Comprar', 'nav.sell': 'Vender', 'nav.groupBuy': 'Compra Grupal',
-    'nav.prices': 'Precios', 'nav.news': 'Noticias', 'nav.knowledge': 'Conocimiento',
+    'nav.prices': 'Precios', 'nav.news': 'Mis Noticias', 'nav.knowledge': 'Centro de Saber',
+    'nav.lastMoment': 'Venta Flash', 'nav.supportTools': 'Herramientas',
     'nav.recipes': 'Recetas', 'nav.myAccount': 'Mi Cuenta', 'nav.register': 'Registrarse',
     'hero.badge': 'Con la confianza de 48.200+ profesionales de mariscos',
     'hero.title1': 'La Plataforma Global de', 'hero.title2': 'Comercio de Mariscos',
@@ -350,7 +352,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── CHINESE ────────────────────────────────────────────────────────
   zh: {
     'nav.buy': '购买', 'nav.sell': '出售', 'nav.groupBuy': '团购',
-    'nav.prices': '价格', 'nav.news': '新闻', 'nav.knowledge': '知识中心',
+    'nav.prices': '价格', 'nav.news': '我的新闻', 'nav.knowledge': '知识中心',
+    'nav.lastMoment': '限时急售', 'nav.supportTools': '支持工具',
     'nav.recipes': '食谱', 'nav.myAccount': '我的账户', 'nav.register': '注册',
     'hero.badge': '全球48,200+海产专业人士信赖',
     'hero.title1': '全球海产品', 'hero.title2': '贸易平台',
@@ -511,7 +514,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── JAPANESE ───────────────────────────────────────────────────────
   ja: {
     'nav.buy': '購入', 'nav.sell': '販売', 'nav.groupBuy': 'グループ購入',
-    'nav.prices': '価格', 'nav.news': 'ニュース', 'nav.knowledge': 'ナレッジ',
+    'nav.prices': '価格', 'nav.news': 'マイニュース', 'nav.knowledge': 'ナレッジセンター',
+    'nav.lastMoment': '直前セール', 'nav.supportTools': 'サポートツール',
     'nav.recipes': 'レシピ', 'nav.myAccount': 'マイアカウント', 'nav.register': '登録',
     'hero.badge': '48,200人以上の水産専門家に信頼されています',
     'hero.title1': 'グローバル水産取引', 'hero.title2': 'プラットフォーム',
@@ -672,7 +676,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── HEBREW ─────────────────────────────────────────────────────────
   he: {
     'nav.buy': 'קנייה', 'nav.sell': 'מכירה', 'nav.groupBuy': 'קנייה קבוצתית',
-    'nav.prices': 'מחירים', 'nav.news': 'חדשות', 'nav.knowledge': 'מרכז ידע',
+    'nav.prices': 'מחירים', 'nav.news': 'החדשות שלי', 'nav.knowledge': 'מרכז ידע',
+    'nav.lastMoment': 'מכירת הרגע האחרון', 'nav.supportTools': 'כלי תמיכה',
     'nav.recipes': 'מתכונים', 'nav.myAccount': 'החשבון שלי', 'nav.register': 'הרשמה',
     'hero.badge': 'מהימן על ידי 48,200+ אנשי מקצוע בתחום הדגים',
     'hero.title1': 'פלטפורמת הסחר הגלובלית', 'hero.title2': 'בדגים ופירות ים',
@@ -833,7 +838,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── GERMAN ─────────────────────────────────────────────────────────
   de: {
     'nav.buy': 'Kaufen', 'nav.sell': 'Verkaufen', 'nav.groupBuy': 'Gruppenkauf',
-    'nav.prices': 'Preise', 'nav.news': 'Nachrichten', 'nav.knowledge': 'Wissen',
+    'nav.prices': 'Preise', 'nav.news': 'Meine News', 'nav.knowledge': 'Wissenszentrum',
+    'nav.lastMoment': 'Last Minute', 'nav.supportTools': 'Support-Tools',
     'nav.recipes': 'Rezepte', 'nav.myAccount': 'Mein Konto', 'nav.register': 'Registrieren',
     'hero.badge': 'Von 48.200+ Meeresfrüchte-Profis vertraut',
     'hero.title1': 'Die Globale Meeresfrüchte-', 'hero.title2': 'Handelsplattform',
@@ -994,7 +1000,8 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   // ─── FRENCH ─────────────────────────────────────────────────────────
   fr: {
     'nav.buy': 'Acheter', 'nav.sell': 'Vendre', 'nav.groupBuy': 'Achat Groupé',
-    'nav.prices': 'Prix', 'nav.news': 'Actualités', 'nav.knowledge': 'Connaissances',
+    'nav.prices': 'Prix', 'nav.news': 'Mes Actualités', 'nav.knowledge': 'Centre de Savoir',
+    'nav.lastMoment': 'Dernière Minute', 'nav.supportTools': "Outils d'Aide",
     'nav.recipes': 'Recettes', 'nav.myAccount': 'Mon Compte', 'nav.register': "S'inscrire",
     'hero.badge': 'Approuvé par 48 200+ professionnels des produits de la mer',
     'hero.title1': 'La Plateforme Mondiale de', 'hero.title2': 'Commerce de Fruits de Mer',

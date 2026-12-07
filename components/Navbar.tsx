@@ -8,7 +8,7 @@ import {
   Bell, Search, Globe, ChevronDown, Menu, X, User, Waves,
   BarChart3, UserPlus, Building2, Mail, Phone, Lock, Eye,
   EyeOff, MapPin, Globe2, CheckCircle, ArrowRight, ArrowLeft,
-  Shield, Briefcase, Package, ChevronRight, Star, AlertCircle, Users, Database, Brain, Palette
+  Shield, Briefcase, Package, ChevronRight, Star, AlertCircle, Users, Database, Brain, Palette, Timer, Wrench
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLanguage, useT, SUPPORTED_LANGUAGES, type LangCode } from '@/lib/i18n'
@@ -16,10 +16,12 @@ import { useLanguage, useT, SUPPORTED_LANGUAGES, type LangCode } from '@/lib/i18
 const NAV_ITEMS = [
   { tKey: 'nav.buy',       href: '/marketplace/buy',       icon: ShoppingCart, color: 'text-ocean-600',   activeBg: 'bg-ocean-600' },
   { tKey: 'nav.sell',      href: '/marketplace/sell',      icon: TrendingUp,   color: 'text-emerald-600', activeBg: 'bg-emerald-600' },
+  { tKey: 'nav.lastMoment', href: '/marketplace/last-moment', icon: Timer,     color: 'text-rose-600',    activeBg: 'bg-rose-600' },
   { tKey: 'nav.groupBuy',  href: '/marketplace/group-buy', icon: Users,        color: 'text-violet-600',  activeBg: 'bg-violet-600' },
   { tKey: 'nav.prices',    href: '/prices',                icon: BarChart3,    color: 'text-purple-600',  activeBg: 'bg-purple-600' },
   { tKey: 'nav.news',      href: '/news',                  icon: Newspaper,    color: 'text-amber-600',   activeBg: 'bg-amber-500' },
   { tKey: 'nav.knowledge', href: '/knowledge',             icon: BookOpen,     color: 'text-sky-600',     activeBg: 'bg-sky-600' },
+  { tKey: 'nav.supportTools', href: '/support-tools',      icon: Wrench,       color: 'text-slate-600',   activeBg: 'bg-slate-600' },
 ]
 
 const COUNTRIES = [
@@ -1101,7 +1103,7 @@ export default function Navbar() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
 
             {/* Logo */}
@@ -1116,17 +1118,17 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-1">
+            <nav className="hidden xl:flex items-center gap-0.5">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href || pathname?.startsWith(item.href)
                 return (
                   <Link key={item.href} href={item.href}
                     className={cn(
-                      'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200',
+                      'flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200',
                       isActive ? 'bg-ocean-200 text-ocean-900 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     )}>
-                    <Icon className={cn('w-4 h-4', isActive ? 'text-ocean-800' : item.color)} />
+                    <Icon className={cn('w-4 h-4 hidden 2xl:block', isActive ? 'text-ocean-800' : item.color)} />
                     {t(item.tKey)}
                   </Link>
                 )
@@ -1177,19 +1179,19 @@ export default function Navbar() {
               <button onClick={() => setRegisterOpen(true)}
                 className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg border border-ocean-300 text-ocean-700 text-sm font-medium hover:bg-ocean-50 transition-colors">
                 <UserPlus className="w-4 h-4" />
-                <span className="hidden md:inline">{t('nav.register')}</span>
+                <span className="hidden md:inline xl:hidden 2xl:inline">{t('nav.register')}</span>
               </button>
 
               {/* My Account */}
               <Link href="/dashboard"
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-ocean-600 text-white text-sm font-medium hover:bg-ocean-700 transition-colors">
                 <User className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('nav.myAccount')}</span>
+                <span className="hidden sm:inline xl:hidden 2xl:inline">{t('nav.myAccount')}</span>
               </Link>
 
               {/* Mobile toggle */}
               <button onClick={() => setMobileOpen(!mobileOpen)}
-                className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">
+                className="xl:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">
                 {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
@@ -1199,7 +1201,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 xl:hidden">
           <div className="fixed inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
           <div className="fixed top-16 left-0 right-0 bg-white border-b border-slate-100 shadow-xl">
             <nav className="px-4 py-3 space-y-1">
