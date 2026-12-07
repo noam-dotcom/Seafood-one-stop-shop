@@ -188,7 +188,7 @@ export function ProducerCertification({ producer: p, onClose }: { producer: Prod
                     <span className="text-3xl">🌊</span>
                   </div>
                   <div>
-                    <p className="text-yellow-400 text-xs font-sans tracking-[0.25em] uppercase font-semibold">SeaHub Global Trade Platform</p>
+                    <p className="text-yellow-400 text-xs font-sans tracking-[0.25em] uppercase font-semibold">SeaHub — Global Seafood B2B Platform</p>
                     <p className="text-white text-xl font-bold mt-0.5" style={{ fontFamily: 'Georgia, serif', letterSpacing: '0.05em' }}>
                       Verified Producer Certification
                     </p>
@@ -532,7 +532,7 @@ export function ProducerCertification({ producer: p, onClose }: { producer: Prod
                     "This certification confirms that <strong className="text-white not-italic">{p.name}</strong> has successfully completed SeaHub's comprehensive producer verification program and meets all platform standards for quality, safety, traceability and regulatory compliance."
                   </p>
                   <p className="text-yellow-400 text-[10px] mt-3 font-sans font-semibold tracking-wide">
-                    — SeaHub Global Trade Platform
+                    — SeaHub, Global Seafood B2B Platform
                   </p>
                 </div>
 
@@ -549,7 +549,7 @@ export function ProducerCertification({ producer: p, onClose }: { producer: Prod
               <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
                 <p className="text-blue-300/50 text-[9px] font-sans">
                   Certificate No. {d.certNum} · This document is digitally signed and tamper-evident.
-                  Verify authenticity at seahub.io/verify · © {new Date().getFullYear()} SeaHub Global Trade Platform Ltd. All rights reserved.
+                  Verify authenticity at seahub.io/verify · © {new Date().getFullYear()} SeaHub — Global Seafood B2B Platform. All rights reserved.
                 </p>
                 <p className="text-blue-300/50 text-[9px] font-sans text-right">
                   Page 1 of 1 · Confidential

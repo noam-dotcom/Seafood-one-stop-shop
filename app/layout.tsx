@@ -5,11 +5,11 @@ import Footer from '@/components/Footer'
 import Providers from '@/components/Providers'
 
 export const metadata: Metadata = {
-  title: 'SeaHub — Global Seafood Industry Platform',
+  title: 'SeaHub — Global Seafood B2B Platform',
   description: 'The Bloomberg + Alibaba + LinkedIn of the seafood world. Buy, sell, trade, and access real-time seafood market intelligence.',
   keywords: ['seafood', 'fish', 'marketplace', 'B2B', 'seafood prices', 'fish trading', 'aquaculture'],
   openGraph: {
-    title: 'SeaHub — Global Seafood Industry Platform',
+    title: 'SeaHub — Global Seafood B2B Platform',
     description: 'Professional seafood trading marketplace with real-time price intelligence, AI-powered insights, and verified suppliers worldwide.',
     type: 'website',
   },

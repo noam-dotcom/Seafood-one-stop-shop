@@ -1,4 +1,4 @@
-# SeaHub — Global Seafood Trading Platform
+# SeaHub — Global Seafood B2B Platform
 
 The Bloomberg + Alibaba + LinkedIn of the seafood world. A B2B marketplace with live price intelligence, AI-powered purchasing tools, group buying, and supplier verification.
 

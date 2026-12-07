@@ -1096,7 +1096,7 @@ export default function Navbar() {
               </div>
               <div className="hidden sm:block">
                 <span className="text-lg font-bold text-slate-900">SeaHub</span>
-                <span className="text-xs text-slate-400 block -mt-1 font-medium">Global Seafood Platform</span>
+                <span className="text-xs text-slate-400 block -mt-1 font-medium">Global Seafood B2B Platform</span>
               </div>
             </Link>
 
