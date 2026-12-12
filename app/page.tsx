@@ -13,6 +13,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { getAllStaticProducts, PRODUCERS, type Producer } from '@/lib/data'
 import { getAdminProducts } from '@/lib/product-store'
 import { ProducerCertification } from '@/components/ProducerCertification'
+import { useProfileFilter, isRelevantWidget, isBuyer } from '@/lib/profile'
+
+const SPECIES_PRICE_WIDGETS = ['price-salmon', 'price-tuna', 'price-shrimp', 'price-lobster', 'price-tilapia', 'price-hamachi', 'price-value-added']
 
 // ── Live price ticker data ────────────────────────────────────────────
 // Prices reflect current wholesale market rates (USD/kg, Mar 2026)
@@ -818,7 +821,22 @@ export default function HomePage() {
     localStorage.removeItem(STORAGE_KEY)
   }
 
-  const visibleCount = widgets.filter(w => !hidden.has(w.id)).length
+  // Personalization: price cards for the user's own species come first; widgets for
+  // species they don't follow are left out. Guests get the full default page.
+  const { profile, filter } = useProfileFilter()
+  const shownWidgets = useMemo(() => {
+    const extra = filter.active
+      ? SPECIES_PRICE_WIDGETS
+          .filter(id => !widgets.some(w => w.id === id) && isRelevantWidget(filter, profile, id))
+          .map(id => WIDGET_DEFS.find(w => w.id === id))
+          .filter(Boolean) as WidgetDef[]
+      : []
+    return [...extra, ...widgets].filter(w => isRelevantWidget(filter, profile, w.id))
+  }, [widgets, filter, profile])
+  const miniPrices = MINI_PRICES.filter(p => filter.species(p.categoryKey, p.species) && filter.form('frozen-seafood'))
+  const freshPrices = FRESH_PRICES.filter(p => filter.species(p.species) && filter.form('fresh-seafood'))
+
+  const visibleCount = shownWidgets.filter(w => !hidden.has(w.id)).length
 
   return (
     <div className="space-y-8 pb-8">
@@ -829,7 +847,7 @@ export default function HomePage() {
       </AnimatePresence>
 
       {/* ── Hero Banner (always visible) ── */}
-      <section className="relative overflow-hidden rounded-3xl px-10 md:px-20 pt-10 md:pt-14 pb-28 min-h-[520px] flex flex-col justify-start" style={{ backgroundImage: "url('/fishing-vessel.png')", backgroundSize: 'cover', backgroundPosition: 'center bottom' }}>
+      <section className="relative overflow-hidden rounded-3xl px-5 sm:px-10 md:px-20 pt-8 md:pt-14 pb-28 min-h-[520px] flex flex-col justify-start" style={{ backgroundImage: "url('/fishing-vessel.png')", backgroundSize: 'cover', backgroundPosition: 'center bottom' }}>
         {/* 70% dark overlay */}
         <div className="absolute inset-0 bg-black/40 rounded-3xl" />
         <div className="absolute inset-0 overflow-hidden">
@@ -857,15 +875,18 @@ export default function HomePage() {
             {t('hero.title1')}<br />
             <span className="text-ocean-200">{t('hero.title2')}</span>
           </h1>
-          <p className="text-ocean-100 text-lg md:text-xl max-w-2xl leading-relaxed">
+          <p className="text-ocean-100 text-base sm:text-lg md:text-xl max-w-2xl leading-relaxed">
             {t('hero.subtitle')}
           </p>
         </div>
 
         {/* Top-right stacked CTAs */}
-        <div className="absolute top-8 right-8 z-10 flex flex-col gap-3 items-stretch w-52">
-          <Link href="/marketplace/buy" className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white text-ocean-700 font-bold text-sm shadow-xl hover:bg-ocean-50 transition-colors">
-            <ShoppingCart className="w-4 h-4 flex-shrink-0" /> Start Trading Free
+        <div className="relative z-10 mt-6 flex flex-col sm:flex-row gap-3 items-stretch lg:absolute lg:mt-0 lg:top-8 lg:right-8 lg:flex-col lg:w-52">
+          <Link
+            href={!profile ? '/register' : isBuyer(profile) ? '/marketplace/buy' : '/marketplace/sell'}
+            className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white text-ocean-700 font-bold text-sm shadow-xl hover:bg-ocean-50 transition-colors"
+          >
+            <ShoppingCart className="w-4 h-4 flex-shrink-0" /> {!profile ? 'Start Trading Free' : isBuyer(profile) ? 'Go to my marketplace' : 'List my products'}
           </Link>
           <Link href="/platform-guide" className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 backdrop-blur-sm text-white border-2 border-white/30 font-bold text-sm hover:bg-white/20 transition-colors">
             <Globe className="w-4 h-4 flex-shrink-0" /> Explore Platform
@@ -875,6 +896,7 @@ export default function HomePage() {
         <div className="absolute bottom-0 left-0 right-0 bg-black/25 backdrop-blur-sm border-t border-white/10 overflow-hidden">
 
           {/* Row 1 — Frozen Seafood → scrolls LEFT */}
+          {miniPrices.length > 0 && (
           <div className="flex items-center h-10 border-b border-white/10">
             <div className="flex-shrink-0 flex items-center gap-1.5 px-4 h-full bg-sky-500/25 border-r border-white/10 z-10">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
@@ -885,10 +907,10 @@ export default function HomePage() {
               <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="ticker-track flex items-center gap-0 w-max">
-                {[...MINI_PRICES, ...MINI_PRICES, ...MINI_PRICES].map((p, i) => (
+                {[...miniPrices, ...miniPrices, ...miniPrices].map((p, i) => (
                   <button
                     key={i}
-                    onClick={() => setSelectedPrice(MINI_PRICES[i % MINI_PRICES.length])}
+                    onClick={() => setSelectedPrice(miniPrices[i % miniPrices.length])}
                     className="flex items-center gap-2 whitespace-nowrap px-6 h-10 hover:bg-white/10 transition-colors cursor-pointer rounded"
                   >
                     <span className="text-white/85 text-sm font-medium">{p.species}</span>
@@ -904,7 +926,10 @@ export default function HomePage() {
             </div>
           </div>
 
+          )}
+
           {/* Row 2 — Fresh Seafood → scrolls RIGHT */}
+          {freshPrices.length > 0 && (
           <div className="flex items-center h-10">
             <div className="flex-shrink-0 flex items-center gap-1.5 px-4 h-full bg-emerald-500/25 border-r border-white/10 z-10">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -915,10 +940,10 @@ export default function HomePage() {
               <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="ticker-track-reverse flex items-center gap-0 w-max">
-                {[...FRESH_PRICES, ...FRESH_PRICES, ...FRESH_PRICES].map((p, i) => (
+                {[...freshPrices, ...freshPrices, ...freshPrices].map((p, i) => (
                   <button
                     key={i}
-                    onClick={() => setSelectedPrice(FRESH_PRICES[i % FRESH_PRICES.length] as typeof MINI_PRICES[0])}
+                    onClick={() => setSelectedPrice(freshPrices[i % freshPrices.length] as typeof MINI_PRICES[0])}
                     className="flex items-center gap-2 whitespace-nowrap px-6 h-10 hover:bg-white/10 transition-colors cursor-pointer rounded"
                   >
                     <span className="text-white/85 text-sm font-medium">{p.species}</span>
@@ -933,6 +958,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+          )}
 
           <style>{`
             @keyframes ticker-scroll {
@@ -997,12 +1023,12 @@ export default function HomePage() {
       {mounted && widgets.length > 0 && (
         <Reorder.Group
           axis="y"
-          values={widgets}
+          values={shownWidgets}
           onReorder={handleReorder}
           className="space-y-8"
           style={{ listStyle: 'none', padding: 0, margin: 0 }}
         >
-          {widgets.map(widget => (
+          {shownWidgets.map(widget => (
             <WidgetWrapper
               key={widget.id}
               widget={widget}

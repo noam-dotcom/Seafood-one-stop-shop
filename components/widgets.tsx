@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useProfileFilter, isRelevantNews, isRelevantWidget } from '@/lib/profile'
 import {
   TrendingUp, TrendingDown, AlertCircle, Bot, Activity, ArrowRight,
   ShoppingCart, BarChart3, Newspaper, BookOpen, ChefHat, Users,
@@ -41,7 +42,18 @@ interface SpeciesPriceWidgetProps {
   gradientTo: string
 }
 
-export function SpeciesPriceWidget({ speciesId, label, icon, color, gradientFrom, gradientTo }: SpeciesPriceWidgetProps) {
+const SPECIES_WIDGET_ID: Record<SpeciesPriceWidgetProps['speciesId'], string> = {
+  salmon: 'price-salmon', yellowfin: 'price-tuna', tilapia: 'price-tilapia', shrimp: 'price-shrimp',
+  lobster: 'price-lobster', 'value-added': 'price-value-added', hamachi: 'price-hamachi',
+}
+
+export function SpeciesPriceWidget(props: SpeciesPriceWidgetProps) {
+  const { profile, filter } = useProfileFilter()
+  if (!isRelevantWidget(filter, profile, SPECIES_WIDGET_ID[props.speciesId])) return null
+  return <SpeciesPriceCard {...props} />
+}
+
+function SpeciesPriceCard({ speciesId, label, icon, color, gradientFrom, gradientTo }: SpeciesPriceWidgetProps) {
   const t = useT()
   const data = (PRICE_DATA as Record<string, typeof PRICE_DATA.salmon>)[speciesId]
   if (!data) return null
@@ -133,6 +145,7 @@ export function ValueAddedPriceWidget() {
 
 export function PriceComparisonWidget() {
   const t = useT()
+  const { filter } = useProfileFilter()
   const salmon  = PRICE_DATA.salmon.history
   const tuna    = PRICE_DATA.yellowfin.history
   const shrimp  = PRICE_DATA.shrimp.history
@@ -168,12 +181,9 @@ export function PriceComparisonWidget() {
             contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
           />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-          <Line type="monotone" dataKey="Salmon"  stroke="#f97316" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Tuna"    stroke="#0ea5e9" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Shrimp"  stroke="#f43f5e" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Tilapia" stroke="#059669" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Lobster" stroke="#dc2626" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Hamachi" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+          {([['Salmon', '#f97316'], ['Tuna', '#0ea5e9'], ['Shrimp', '#f43f5e'], ['Tilapia', '#059669'], ['Lobster', '#dc2626'], ['Hamachi', '#8b5cf6']] as const)
+            .filter(([name]) => filter.species(name))
+            .map(([name, color]) => <Line key={name} type="monotone" dataKey={name} stroke={color} strokeWidth={2} dot={false} />)}
         </LineChart>
       </ResponsiveContainer>
     </Card>
@@ -184,6 +194,9 @@ export function PriceComparisonWidget() {
 
 export function TradeVolumeWidget() {
   const t = useT()
+  const { filter } = useProfileFilter()
+  const mine = TOP_SPECIES_TRADE.filter((e: { species: string }) => filter.species(e.species))
+  const rows = mine.length ? mine : TOP_SPECIES_TRADE
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-5">
@@ -194,7 +207,7 @@ export function TradeVolumeWidget() {
         <Link href="/prices"><Button variant="outline" size="sm">{t('btn.fullDashboard')}</Button></Link>
       </div>
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={TOP_SPECIES_TRADE} layout="vertical" margin={{ left: 10, right: 30 }}>
+        <BarChart data={rows} layout="vertical" margin={{ left: 10, right: 30 }}>
           <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}M`} />
           <YAxis type="category" dataKey="species" tick={{ fontSize: 12 }} width={55} />
           <Tooltip
@@ -202,7 +215,7 @@ export function TradeVolumeWidget() {
             contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
           />
           <Bar dataKey="volume" radius={[0, 6, 6, 0]}>
-            {TOP_SPECIES_TRADE.map((e: { color: string }, i: number) => <Cell key={i} fill={e.color} />)}
+            {rows.map((e: { color: string }, i: number) => <Cell key={i} fill={e.color} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -230,6 +243,9 @@ const SEASON_LABEL: Record<number, { label: string; bg: string; text: string }> 
 
 export function SeasonalCalendarWidget() {
   const t = useT()
+  const { filter } = useProfileFilter()
+  const seasons = SEASONS.filter(row => filter.species(row.species))
+  if (seasons.length === 0) return null
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-5">
@@ -256,7 +272,7 @@ export function SeasonalCalendarWidget() {
             </tr>
           </thead>
           <tbody className="space-y-1">
-            {SEASONS.map((row) => (
+            {seasons.map((row) => (
               <tr key={row.species}>
                 <td className="pr-4 py-1 text-slate-700 font-medium whitespace-nowrap">{row.species}</td>
                 {row.months.map((val, i) => {
@@ -315,9 +331,11 @@ interface NewsWidgetProps {
 
 function NewsWidget({ title, subtitle, filterCategory, maxItems = 3 }: NewsWidgetProps) {
   const t = useT()
+  const { profile, filter } = useProfileFilter()
+  const mine = NEWS_ARTICLES.filter(a => isRelevantNews(filter, profile, a))
   const articles = filterCategory
-    ? NEWS_ARTICLES.filter((a: { category: string }) => a.category === filterCategory).slice(0, maxItems)
-    : NEWS_ARTICLES.slice(0, maxItems)
+    ? mine.filter((a: { category: string }) => a.category === filterCategory).slice(0, maxItems)
+    : mine.slice(0, maxItems)
 
   if (articles.length === 0) return null
 
@@ -414,6 +432,9 @@ export function AIBriefingWidget() {
 
 export function AISignalsWidget() {
   const t = useT()
+  const { filter } = useProfileFilter()
+  const insights = AI_INSIGHTS.filter((i: { species: string; title: string }) => filter.species(i.species, i.title))
+  if (insights.length === 0) return null
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -422,7 +443,7 @@ export function AISignalsWidget() {
         <Badge variant="ocean">{t('w.aiSignals.live')}</Badge>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {AI_INSIGHTS.map((insight: {
+        {insights.map((insight: {
           title: string; type: string; color: string; confidence: number; message: string; action: string
         }) => (
           <Card key={insight.title} className="p-4" hover>
@@ -605,7 +626,9 @@ export function TrustWidget() {
 
 export function RecipesWidget() {
   const t = useT()
-  const featured = RECIPES ? RECIPES.slice(0, 3) : []
+  const { filter } = useProfileFilter()
+  const featured = RECIPES.filter(r => filter.species(r.species, r.name)).slice(0, 3)
+  if (featured.length === 0) return null
   return (
     <section>
       <div className="flex items-center justify-between mb-4">

@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { PlatformCategoryBar } from '@/components/PlatformCategoryBar'
+import { MyFocusBar } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
 
 // Maps a group-buy species to platform category
 const SPECIES_TO_CATEGORY: Record<string, string> = {
@@ -632,7 +634,13 @@ export default function GroupBuyPage() {
   const [alertDismissed, setAlertDismissed] = useState<string[]>([])
   const [showCreateModal, setShowCreateModal] = useState(false)
 
-  const filtered = groups.filter(g => {
+  // Only groups for the user's species and forms; groups shipping to the user's country come first.
+  const { profile, filter } = useProfileFilter()
+  const mine = groups
+    .filter(g => filter.species(g.species, g.product) && filter.form(SPECIES_TO_CATEGORY[g.species] ?? 'frozen-seafood'))
+    .sort((a, b) => Number(b.destinationCountry === profile?.country) - Number(a.destinationCountry === profile?.country))
+
+  const filtered = mine.filter(g => {
     if (statusFilter !== 'all' && g.status !== statusFilter) return false
     if (categoryFilter !== 'all') {
       const gc = SPECIES_TO_CATEGORY[g.species] ?? 'frozen-seafood'
@@ -645,7 +653,7 @@ export default function GroupBuyPage() {
   const categoryCounts = Object.fromEntries(
     ['all','frozen-seafood','frozen-value-added','seafood-specials','fresh-seafood'].map(cat => [
       cat,
-      cat === 'all' ? groups.length : groups.filter(g => (SPECIES_TO_CATEGORY[g.species] ?? 'frozen-seafood') === cat).length,
+      cat === 'all' ? mine.length : mine.filter(g => (SPECIES_TO_CATEGORY[g.species] ?? 'frozen-seafood') === cat).length,
     ])
   )
 
@@ -711,13 +719,13 @@ export default function GroupBuyPage() {
           <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/5 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-20 w-32 h-32 bg-white/5 rounded-full blur-2xl" />
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:items-center sm:justify-between mb-3">
             <div className="flex items-center gap-2">
               <div className="p-2 bg-white/20 rounded-xl"><Users className="w-5 h-5 text-white" /></div>
               <span className="text-white/80 text-sm font-medium">Split a full container · Save 15-25% on freight</span>
             </div>
             <button onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-xl transition-all border border-white/20">
+              className="flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm font-semibold rounded-xl transition-all border border-white/20 whitespace-nowrap shrink-0">
               <Plus className="w-4 h-4" />Create Group Buy
             </button>
           </div>
@@ -743,8 +751,11 @@ export default function GroupBuyPage() {
           </div>
         </div>
 
+        <MyFocusBar />
+
         {/* Category Bar */}
         <PlatformCategoryBar
+          only={profile?.forms}
           selected={categoryFilter}
           onSelect={setCategoryFilter}
           counts={categoryCounts}

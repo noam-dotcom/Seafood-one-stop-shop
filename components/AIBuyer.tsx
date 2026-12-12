@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { useProfileFilter } from '@/lib/profile'
 
 // ─── Mock customer history database ──────────────────────────────────────────
 const PURCHASE_HISTORY = [
@@ -113,6 +114,15 @@ export default function AIBuyer() {
   const [planGenerated, setPlanGenerated] = useState(false)
   const [autoOrderItems, setAutoOrderItems] = useState(AUTO_ORDER_PRODUCTS)
   const [dismissedOpps, setDismissedOpps] = useState<string[]>([])
+  // Show only the user's own species (guests see the full demo)
+  const { profile, filter } = useProfileFilter()
+  const mineName = (name: string) => name === 'Value Added'
+    ? !filter.active || !!profile?.forms.includes('frozen-value-added')
+    : filter.species(name)
+  const profitRows = PROFIT_BY_PRODUCT.filter(p => mineName(p.name))
+  const wasteRows = WASTE_ANALYSIS.filter(w => mineName(w.name))
+  const opportunities = OPPORTUNITIES.filter(o => filter.species(o.title, o.desc))
+  const planRows = PLAN_ROWS.filter(r => mineName(r.product))
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -183,12 +193,12 @@ export default function AIBuyer() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1E3F] via-[#1a3a6b] to-[#0f2d54] text-white p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1E3F] via-[#1a3a6b] to-[#0f2d54] text-white p-5 sm:p-8">
         <div className="absolute inset-0 opacity-10"
           style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #3b82f6 0%, transparent 50%), radial-gradient(circle at 80% 20%, #8b5cf6 0%, transparent 40%)' }} />
         <div className="relative flex items-start justify-between">
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-violet-600 flex items-center justify-center shadow-xl">
+            <div className="hidden sm:flex shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-violet-600 items-center justify-center shadow-xl">
               <Brain className="w-9 h-9 text-white" />
             </div>
             <div>
@@ -196,7 +206,7 @@ export default function AIBuyer() {
                 <span className="px-2.5 py-0.5 bg-blue-500/30 border border-blue-400/40 rounded-full text-blue-200 text-xs font-bold tracking-wide">AI POWERED</span>
                 <span className="px-2.5 py-0.5 bg-emerald-500/30 border border-emerald-400/40 rounded-full text-emerald-200 text-xs font-bold">BETA</span>
               </div>
-              <h2 className="text-3xl font-bold">AI Trading Assistant</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold">AI Trading Assistant</h2>
               <p className="text-blue-200 mt-1">Your intelligent seafood procurement co-pilot — analyzes history, predicts demand, builds optimal buying plans</p>
             </div>
           </div>
@@ -213,9 +223,9 @@ export default function AIBuyer() {
             { label: 'Opportunities', value: '4 Active', icon: Zap, color: 'text-emerald-400' },
             { label: 'Projected Saving', value: '+$8,240/mo', icon: TrendingUp, color: 'text-blue-300' },
           ].map(s => (
-            <div key={s.label} className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 border border-white/10">
+            <div key={s.label} className="bg-white/10 backdrop-blur-sm rounded-xl px-3 sm:px-4 py-3 border border-white/10">
               <div className="flex items-center gap-2 mb-1"><s.icon className={cn('w-4 h-4', s.color)} /><span className="text-white/60 text-xs">{s.label}</span></div>
-              <p className={cn('text-xl font-bold', s.color)}>{s.value}</p>
+              <p className={cn('text-lg sm:text-xl font-bold', s.color)}>{s.value}</p>
             </div>
           ))}
         </div>
@@ -255,12 +265,9 @@ export default function AIBuyer() {
                 <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v: number | undefined) => [v != null ? `${v.toLocaleString()} kg` : '-', '']} contentStyle={{ borderRadius: '10px' }} />
                 <Legend />
-                <Bar dataKey="salmon" fill="#f97316" name="Salmon" radius={[2,2,0,0]} />
-                <Bar dataKey="shrimp" fill="#f43f5e" name="Shrimp" radius={[2,2,0,0]} />
-                <Bar dataKey="tuna" fill="#0ea5e9" name="Tuna" radius={[2,2,0,0]} />
-                <Bar dataKey="tilapia" fill="#22c55e" name="Tilapia" radius={[2,2,0,0]} />
-                <Bar dataKey="lobster" fill="#dc2626" name="Lobster" radius={[2,2,0,0]} />
-                <Bar dataKey="valueAdded" fill="#8b5cf6" name="Value Added" radius={[2,2,0,0]} />
+                {([['salmon', '#f97316', 'Salmon'], ['shrimp', '#f43f5e', 'Shrimp'], ['tuna', '#0ea5e9', 'Tuna'], ['tilapia', '#22c55e', 'Tilapia'], ['lobster', '#dc2626', 'Lobster'], ['valueAdded', '#8b5cf6', 'Value Added']] as const)
+                  .filter(([, , name]) => mineName(name))
+                  .map(([key, color, name]) => <Bar key={key} dataKey={key} fill={color} name={name} radius={[2,2,0,0]} />)}
               </BarChart>
             </ResponsiveContainer>
           </Card>
@@ -269,7 +276,7 @@ export default function AIBuyer() {
             <Card className="p-6">
               <h2 className="font-bold text-slate-900 mb-4 flex items-center gap-2"><TrendingUp className="w-5 h-5 text-emerald-600" /> Profit Margin by Product</h2>
               <div className="space-y-3">
-                {PROFIT_BY_PRODUCT.map(p => (
+                {profitRows.map(p => (
                   <div key={p.name} className="flex items-center gap-3">
                     <div className="w-36 shrink-0">
                       <p className="text-xs font-medium text-slate-700 truncate">{p.name}</p>
@@ -293,7 +300,7 @@ export default function AIBuyer() {
               <h2 className="font-bold text-slate-900 mb-1 flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-amber-500" /> Waste & Loss Analysis</h2>
               <p className="text-xs text-slate-500 mb-4">% waste by product vs platform average (3.2%)</p>
               <div className="space-y-3">
-                {WASTE_ANALYSIS.map(w => (
+                {wasteRows.map(w => (
                   <div key={w.name} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-slate-700">{w.name}</span>
@@ -309,16 +316,18 @@ export default function AIBuyer() {
                   </div>
                 ))}
               </div>
-              <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Tilapia waste is 162% above platform average — costing you $4,120/month</p>
-              </div>
+              {mineName('Tilapia') && (
+                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                  <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Tilapia waste is 162% above platform average — costing you $4,120/month</p>
+                </div>
+              )}
             </Card>
           </div>
 
           <div>
             <h2 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><Zap className="w-5 h-5 text-yellow-500" /> AI-Detected Special Opportunities</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {OPPORTUNITIES.filter(o => !dismissedOpps.includes(o.id)).map(opp => (
+              {opportunities.filter(o => !dismissedOpps.includes(o.id)).map(opp => (
                 <Card key={opp.id} className={cn('p-5 border-2 transition-all hover:shadow-md',
                   opp.urgency === 'HIGH' ? 'border-red-200 bg-red-50/30' : opp.urgency === 'MEDIUM' ? 'border-amber-200 bg-amber-50/30' : 'border-blue-200 bg-blue-50/30')}>
                   <div className="flex items-start justify-between gap-3">
@@ -478,7 +487,7 @@ export default function AIBuyer() {
                   </tr>
                 </thead>
                 <tbody>
-                  {PLAN_ROWS.map(row => (
+                  {planRows.map(row => (
                     <tr key={row.product} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
                       <td className="px-3 py-3.5 text-slate-400 font-mono text-xs">{row.priority}</td>
                       <td className="px-3 py-3.5 font-semibold text-slate-900">{row.product}</td>
@@ -520,7 +529,7 @@ export default function AIBuyer() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {autoOrderItems.map((item, i) => (
+            {autoOrderItems.map((item, i) => !mineName(item.name) ? null : (
               <Card key={item.sku} className={cn('p-5 border-2', item.autoEnabled ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200')}>
                 <div className="flex items-start justify-between mb-3">
                   <div>

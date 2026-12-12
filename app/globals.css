@@ -84,6 +84,14 @@ body {
   background: #0ea5e9;
 }
 
+/* Hide the scrollbar on swipeable rows (still scrollable by touch/trackpad) */
+.scrollbar-hide {
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 /* Price up/down indicators */
 .price-up {
   color: #059669;

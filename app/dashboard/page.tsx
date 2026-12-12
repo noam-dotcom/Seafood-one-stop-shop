@@ -17,6 +17,88 @@ import {
   STORAGE_KEY, type WidgetDef, type DashboardPrefs
 } from '@/lib/widgetDefs'
 import { useT } from '@/lib/i18n'
+import {
+  useProfile, clearProfile, isBuyer, isSeller, SPECIES_BY_ID, PRODUCT_FORMS, MARKET_BY_ID,
+  MARKET_REQUIREMENTS, type UserProfile,
+} from '@/lib/profile'
+
+/** The header shows the registered profile; without one it shows the demo account. */
+function headerFor(p: UserProfile | null) {
+  if (!p) return { ...USER_PROFILE, initials: 'DC', verified: true }
+  const initials = p.contactName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '?'
+  return {
+    ...USER_PROFILE,
+    name: p.contactName,
+    title: p.businessType,
+    company: p.companyName,
+    country: [p.city, p.country].filter(Boolean).join(', '),
+    memberSince: new Date(p.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    verificationLevel: 'Not yet verified',
+    initials,
+    verified: false,
+  }
+}
+
+function ProfileSummary({ p }: { p: UserProfile }) {
+  const role = p.role === 'both' ? 'Buyer & seller' : p.role === 'buyer' ? 'Buyer' : 'Seller'
+  const needed = p.markets.flatMap(m => [...new Set([
+    ...(isBuyer(p) ? MARKET_REQUIREMENTS[m]?.buyer ?? [] : []),
+    ...(isSeller(p) ? MARKET_REQUIREMENTS[m]?.seller ?? [] : []),
+  ])].filter(item => !p.licenses.requirements[`${m}::${item}`])).length
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: 'Role', value: `${role} · ${p.businessType}` },
+    {
+      label: 'Species & yearly volume',
+      value: (
+        <div className="flex flex-wrap gap-1.5">
+          {p.species.map(s => (
+            <span key={s.id} className="rounded-full bg-ocean-50 border border-ocean-100 px-2.5 py-0.5 text-xs font-medium text-ocean-800">
+              {SPECIES_BY_ID[s.id]?.icon} {SPECIES_BY_ID[s.id]?.label} · {s.annualVolume}
+            </span>
+          ))}
+          {p.extraSpecies.map(id => (
+            <span key={id} className="rounded-full bg-slate-50 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+              {SPECIES_BY_ID[id]?.icon} {SPECIES_BY_ID[id]?.label} · added
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    { label: 'Product forms', value: p.forms.map(f => PRODUCT_FORMS.find(x => x.id === f)?.label).join(', ') },
+    { label: isBuyer(p) && !isSeller(p) ? 'Imports into' : isSeller(p) && !isBuyer(p) ? 'Exports to' : 'Markets', value: p.markets.map(m => `${MARKET_BY_ID[m]?.flag} ${MARKET_BY_ID[m]?.label}`).join(', ') },
+    ...(p.origins.length ? [{ label: 'Preferred origins', value: p.origins.join(', ') }] : []),
+    {
+      label: isBuyer(p) && !isSeller(p) ? 'Import license' : isSeller(p) && !isBuyer(p) ? 'Export license' : 'Trade licenses',
+      value: `${p.licenses.trade === 'yes' ? 'Held' : p.licenses.trade === 'in-progress' ? 'In progress' : 'Not yet'}${p.licenses.tradeNumber ? ` · ${p.licenses.tradeNumber}` : ''}${needed ? ` · ${needed} market requirement${needed > 1 ? 's' : ''} still needed` : ''}`,
+    },
+    ...(p.certifications.length ? [{ label: isSeller(p) && !isBuyer(p) ? 'Certifications held' : 'Certifications', value: p.certifications.join(', ') }] : []),
+    ...(p.incoterms.length ? [{ label: 'Incoterms', value: p.incoterms.join(', ') }] : []),
+  ]
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 className="font-bold text-slate-900">My business profile</h3>
+          <p className="text-xs text-slate-500 mt-0.5">SeaHub shows you only what matches this profile.</p>
+        </div>
+        <Link href="/register"><Button variant="secondary" size="sm"><Edit className="w-4 h-4" />Edit</Button></Link>
+      </div>
+      <dl className="divide-y divide-slate-100">
+        {rows.map(r => (
+          <div key={r.label} className="py-2.5 grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{r.label}</dt>
+            <dd className="text-sm text-slate-800">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {isSeller(p) && (
+        <Link href="/register/producer" className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-3 text-sm font-medium text-emerald-800 hover:bg-emerald-100 transition-colors">
+          <Shield className="w-4 h-4" />Get the Verified Producer badge (optional)<ArrowRight className="w-4 h-4 ml-auto" />
+        </Link>
+      )}
+    </Card>
+  )
+}
 
 // ── Static data ───────────────────────────────────────────────────────
 
@@ -160,6 +242,11 @@ function WidgetPickerPanel({
 // ── Main Dashboard Page ──────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const profile = useProfile()
+  const USER_PROFILE = headerFor(profile)
+  const signOut = () => {
+    if (window.confirm('Remove your profile from this device? SeaHub will show everything again until you register.')) clearProfile()
+  }
   const [activeTab, setActiveTab]         = useState('Overview')
   const [pickerOpen, setPickerOpen]       = useState(false)
   const [activeWidgetIds, setActiveWidgetIds] = useState<Set<string>>(new Set(DEFAULT_WIDGETS))
@@ -219,32 +306,38 @@ export default function DashboardPage() {
             <div className="absolute -bottom-4 right-10 w-40 h-40 rounded-full border-4 border-white" />
           </div>
         </div>
-        <div className="px-6 pb-5">
+        <div className="px-4 sm:px-6 pb-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10">
-            <div className="flex items-end gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 sm:gap-4">
               <div className="relative">
                 <div className="w-20 h-20 bg-gradient-to-br from-ocean-500 to-ocean-700 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center">
-                  <span className="text-2xl font-bold text-white">DC</span>
+                  <span className="text-2xl font-bold text-white">{USER_PROFILE.initials}</span>
                 </div>
                 <button className="absolute -bottom-1 -right-1 p-1 bg-white rounded-full shadow-sm border border-slate-100">
                   <Camera className="w-3.5 h-3.5 text-slate-500" />
                 </button>
               </div>
               <div className="mb-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold text-slate-900">{USER_PROFILE.name}</h2>
-                  <Badge variant="success">✓ {USER_PROFILE.verificationLevel}</Badge>
+                  {USER_PROFILE.verified
+                    ? <Badge variant="success">✓ {USER_PROFILE.verificationLevel}</Badge>
+                    : <Badge variant="default">{USER_PROFILE.verificationLevel}</Badge>}
                 </div>
                 <p className="text-slate-600 text-sm">{USER_PROFILE.title} · {USER_PROFILE.company}</p>
                 <p className="text-slate-400 text-xs mt-0.5">{USER_PROFILE.country} · Member since {USER_PROFILE.memberSince}</p>
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="secondary" size="sm"><Edit className="w-4 h-4" /> Edit Profile</Button>
-              <Button variant="ghost" size="sm" className="text-slate-400"><LogOut className="w-4 h-4" /></Button>
+              <Link href="/register"><Button variant="secondary" size="sm"><Edit className="w-4 h-4" /> {profile ? 'Edit Profile' : 'Create Profile'}</Button></Link>
+              {profile && (
+                <Button variant="ghost" size="sm" className="text-slate-400" onClick={signOut} aria-label="Remove profile from this device">
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              )}
             </div>
           </div>
-          <div className="flex items-center gap-6 mt-4 pt-4 border-t border-slate-100">
+          {!profile && <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 sm:gap-6 mt-4 pt-4 border-t border-slate-100">
             <div className="text-center">
               <p className="font-bold text-slate-900 flex items-center gap-1">
                 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />{USER_PROFILE.rating}
@@ -254,7 +347,7 @@ export default function DashboardPage() {
             <div className="text-center"><p className="font-bold text-slate-900">$596K</p><p className="text-xs text-slate-500">Total traded</p></div>
             <div className="text-center"><p className="font-bold text-slate-900">38</p><p className="text-xs text-slate-500">Orders placed</p></div>
             <div className="text-center"><p className="font-bold text-slate-900">{USER_PROFILE.responseTime}</p><p className="text-xs text-slate-500">Avg. response</p></div>
-          </div>
+          </div>}
         </div>
       </Card>
 
@@ -273,13 +366,14 @@ export default function DashboardPage() {
       {/* ── Overview Tab ── */}
       {activeTab === 'Overview' && (
         <div className="space-y-6">
+          {profile && <ProfileSummary p={profile} />}
 
           {/* ══ My Dashboard Card ══ */}
           <Card className="overflow-hidden border-2 border-ocean-100">
 
             {/* Header bar */}
-            <div className="bg-gradient-to-r from-ocean-600 to-ocean-800 px-6 py-5">
-              <div className="flex items-center justify-between">
+            <div className="bg-gradient-to-r from-ocean-600 to-ocean-800 px-4 sm:px-6 py-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-white/15 rounded-xl">
                     <LayoutDashboard className="w-6 h-6 text-white" />
@@ -295,7 +389,7 @@ export default function DashboardPage() {
                   <button
                     onClick={() => setPickerOpen(v => !v)}
                     className={cn(
-                      'flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-md',
+                      'flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-md whitespace-nowrap',
                       pickerOpen
                         ? 'bg-white/20 text-white border border-white/30 hover:bg-white/30'
                         : 'bg-white text-ocean-700 hover:bg-ocean-50'
@@ -314,7 +408,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Active widgets pill row */}
-            <div className="px-6 py-3 border-b border-slate-100 bg-slate-50 flex gap-2 flex-wrap min-h-[52px] items-center">
+            <div className="px-4 sm:px-6 py-3 border-b border-slate-100 bg-slate-50 flex gap-2 flex-wrap min-h-[52px] items-center">
               {WIDGET_DEFS.filter(w => activeWidgetIds.has(w.id)).map(w => (
                 <span key={w.id} className="inline-flex items-center gap-1.5 text-xs font-medium bg-white border border-ocean-200 text-ocean-700 px-2.5 py-1 rounded-full shadow-sm">
                   {w.icon} {w.label}

@@ -85,15 +85,23 @@ interface PlatformCategoryBarProps {
   /** 'cards' = large card tiles (default), 'tabs' = compact pill tabs */
   variant?: 'cards' | 'tabs'
   className?: string
+  /** Category ids to show ("all" is always shown). Omit to show every category. */
+  only?: string[]
 }
 
 export function PlatformCategoryBar({
-  selected, onSelect, counts, variant = 'cards', className,
+  selected, onSelect, counts, variant = 'cards', className, only,
 }: PlatformCategoryBarProps) {
+  const categories = only && only.length
+    ? PLATFORM_CATEGORIES_NAV.filter(c => c.id === 'all' || only.includes(c.id))
+    : PLATFORM_CATEGORIES_NAV
+  // A single product form needs no picker.
+  if (categories.length <= 2) return null
+
   if (variant === 'tabs') {
     return (
       <div className={cn('flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide', className)}>
-        {PLATFORM_CATEGORIES_NAV.map(cat => {
+        {categories.map(cat => {
           const isActive = selected === cat.id
           const count = counts?.[cat.id]
           return (
@@ -127,8 +135,8 @@ export function PlatformCategoryBar({
   // Default: cards variant
   return (
     <div className={cn('w-full', className)}>
-      <div className="grid grid-cols-5 gap-3">
-        {PLATFORM_CATEGORIES_NAV.map(cat => {
+      <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-4 px-4 py-2 sm:-mx-6 sm:px-6 lg:grid lg:grid-cols-5 lg:overflow-visible lg:mx-0 lg:px-0 lg:py-0" style={{ gridTemplateColumns: `repeat(${categories.length}, minmax(0, 1fr))` }}>
+        {categories.map(cat => {
           const isActive = selected === cat.id
           const count = counts?.[cat.id]
           return (
@@ -136,7 +144,7 @@ export function PlatformCategoryBar({
               key={cat.id}
               onClick={() => onSelect(cat.id)}
               className={cn(
-                'relative overflow-hidden rounded-2xl border-2 text-left transition-all duration-300 cursor-pointer group',
+                'relative overflow-hidden rounded-2xl border-2 text-left transition-all duration-300 cursor-pointer group w-40 shrink-0 snap-start lg:w-auto',
                 isActive
                   ? 'border-white/40 shadow-2xl shadow-black/20 scale-[1.03] ring-2 ring-white/30'
                   : 'border-white/20 shadow-md hover:shadow-xl hover:scale-[1.02]'

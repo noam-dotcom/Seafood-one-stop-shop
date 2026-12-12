@@ -17,6 +17,10 @@ import { formatPrice, cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
 import AIBuyer from '@/components/AIBuyer'
 import AIPackagingDesigner from '@/components/AIPackagingDesigner'
+import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
+
+const normCert = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 const PROCESSING_TYPES = ['All', 'Fresh', 'Fresh Chilled', 'Fresh Frozen', 'Frozen', 'Cooked Frozen',
   'Smoked', 'Breaded Frozen', 'Marinated Frozen', 'Formed Frozen', 'Frozen Mix', 'Super Frozen (-60°C)', 'Live',
@@ -454,12 +458,21 @@ export default function BuyPage() {
   const [showBuyRequest, setShowBuyRequest] = useState(false)
   const [myRequests, setMyRequests] = useState<BuyRequest[]>([])
 
-  // Merge static + admin-added products
+  const { profile, filter } = useProfileFilter()
+
+  // Merge static + admin-added products, keeping only the user's species and product forms
   const allProducts = useMemo(() => {
     const staticProds = getAllStaticProducts()
     const adminProds = typeof window !== 'undefined' ? getAdminProducts() : []
-    return [...staticProds, ...adminProds]
-  }, [])
+    return [...staticProds, ...adminProds].filter(p =>
+      filter.species(p.species, p.speciesGroup, p.name) && filter.form(p.newCategory ?? 'frozen-seafood'))
+  }, [filter])
+
+  // Suppliers holding the certifications the buyer requires come first under "Best Match"
+  const certScore = useMemo(() => {
+    const wanted = new Set((profile?.certifications ?? []).map(normCert))
+    return (p: Product) => p.certification.filter(c => wanted.has(normCert(c))).length
+  }, [profile])
 
   const filteredProducts = useMemo(() => {
     let result = allProducts.filter(p => {
@@ -472,12 +485,13 @@ export default function BuyPage() {
       if (filters.processing && filters.processing !== 'All' && p.processingType !== filters.processing) return false
       return true
     })
+    if (sort === 'Best Match') result = [...result].sort((a, b) => certScore(b) - certScore(a))
     if (sort === 'Price: Low to High') result = [...result].sort((a, b) => a.price - b.price)
     if (sort === 'Price: High to Low') result = [...result].sort((a, b) => b.price - a.price)
     if (sort === 'Rating') result = [...result].sort((a, b) => b.supplierRating - a.supplierRating)
     if (sort === 'Stock Volume') result = [...result].sort((a, b) => b.stockQty - a.stockQty)
     return result
-  }, [allProducts, search, activeCategory, activeSubType, sort, filters])
+  }, [allProducts, search, activeCategory, sort, filters, certScore])
 
   const handleContact = (product: Product) => {
     setSelectedProduct(product)
@@ -497,7 +511,7 @@ export default function BuyPage() {
             {t('page.buy.subtitle')}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 [&>button]:whitespace-nowrap">
           <Button variant="ghost" size="sm">
             <Zap className="w-4 h-4 text-amber-500" />Near-Expiry Deals
           </Button>
@@ -509,6 +523,8 @@ export default function BuyPage() {
           </Button>
         </div>
       </div>
+
+      <MyFocusBar note={profile?.certifications.length ? `Suppliers with ${profile.certifications.join(', ')} are listed first.` : undefined} />
 
       {/* AI Buyer */}
       <AIBuyer />
@@ -614,6 +630,7 @@ export default function BuyPage() {
 
       {/* Category Bar */}
       <PlatformCategoryBar
+        only={profile?.forms}
         selected={activeCategory}
         onSelect={(id) => { setActiveCategory(id); setActiveSubType('all') }}
         counts={Object.fromEntries(['all','frozen-seafood','frozen-value-added','seafood-specials','fresh-seafood'].map(id => [id, catCount(id)]))}
@@ -650,7 +667,9 @@ export default function BuyPage() {
             </select>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {filteredProducts.length === 0 && filter.active && allProducts.length === 0 ? (
+            <FocusEmpty what="listings" />
+          ) : filteredProducts.length === 0 ? (
             <div className="text-center py-20">
               <Fish className="w-12 h-12 text-slate-200 mx-auto mb-3" />
               <p className="text-slate-400 text-lg font-medium">No products found</p>

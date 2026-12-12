@@ -15,6 +15,10 @@ import { Button } from '@/components/ui/button'
 import { KNOWLEDGE_VIDEOS, CERTIFICATIONS, TRADE_REGULATIONS, RECIPES } from '@/lib/data'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
+import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
+import { useProfileFilter, isBuyer, isSeller, MARKET_BY_ID, MARKET_REQUIREMENTS } from '@/lib/profile'
+
+const normCert = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 // ─── Fish Species Data ────────────────────────────────────────────────────────
 interface FishSpecies {
@@ -43,7 +47,7 @@ interface FishSpecies {
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
-const FISH_SPECIES: FishSpecies[] = [
+const FISH_SPECIES_CATALOG: FishSpecies[] = [
   {
     id: 'salmon',
     emoji: '🐟',
@@ -813,8 +817,27 @@ export default function KnowledgePage() {
   const [recipeSearch, setRecipeSearch] = useState('')
   const [recipeSpeciesFilter, setRecipeSpeciesFilter] = useState('All')
 
-  const RECIPE_SPECIES_FILTER = ['All', 'Atlantic Salmon', 'Yellowfin Tuna', 'Tilapia', 'Shrimp', 'Lobster', 'Value Added Seafood']
-  const filteredRecipes = RECIPES.filter(r => {
+  // Everything on this page is limited to the user's species, markets and certifications (guests see all).
+  const { profile, filter } = useProfileFilter()
+  const myGuides = GUIDES.filter(g => filter.relevant(g.title, g.tags))
+  const myVideos = KNOWLEDGE_VIDEOS.filter(v => filter.relevant(v.title, v.tags))
+  const myRegulations = TRADE_REGULATIONS.filter(r => !filter.active || filter.market(r.country))
+  const myCertCodes = new Set((profile?.certifications ?? []).map(normCert))
+  const myCerts = myCertCodes.size ? CERTIFICATIONS.filter(c => myCertCodes.has(normCert(c.code))) : CERTIFICATIONS
+  const myReports = URNER_BARRY_SUMMARIES.filter(r => filter.species(r.species, r.title))
+  const FISH_SPECIES = FISH_SPECIES_CATALOG.filter(sp => filter.species(sp.marketName, sp.commonNames))
+  const myRecipes = RECIPES.filter(r => filter.species(r.species, r.name))
+  // Licenses and registrations the user's markets require, and whether the user has each one
+  const checklist = (profile?.markets ?? []).map(m => ({
+    market: m,
+    items: [...new Set([
+      ...(isBuyer(profile) ? MARKET_REQUIREMENTS[m]?.buyer ?? [] : []),
+      ...(isSeller(profile) ? MARKET_REQUIREMENTS[m]?.seller ?? [] : []),
+    ])].map(item => ({ item, have: !!profile?.licenses.requirements[`${m}::${item}`] })),
+  })).filter(g => g.items.length)
+
+  const RECIPE_SPECIES_FILTER = ['All', ...['Atlantic Salmon', 'Yellowfin Tuna', 'Tilapia', 'Shrimp', 'Lobster', 'Value Added Seafood'].filter(s => filter.species(s))]
+  const filteredRecipes = myRecipes.filter(r => {
     const matchesSpecies = recipeSpeciesFilter === 'All' || r.species === recipeSpeciesFilter
     const matchesSearch = !recipeSearch || r.name.toLowerCase().includes(recipeSearch.toLowerCase()) || r.chef.toLowerCase().includes(recipeSearch.toLowerCase())
     return matchesSpecies && matchesSearch
@@ -840,7 +863,7 @@ export default function KnowledgePage() {
     { id: 'urnerbarry',     label: t('page.knowledge.tab.reports') },
   ]
 
-  const currentSpecies = FISH_SPECIES.find(s => s.id === selectedSpecies) ?? FISH_SPECIES[0]
+  const currentSpecies = FISH_SPECIES.find(s => s.id === selectedSpecies) ?? FISH_SPECIES[0] as FishSpecies | undefined
 
   return (
     <div className="space-y-6">
@@ -855,6 +878,8 @@ export default function KnowledgePage() {
           {t('page.knowledge.search')}
         </Button>
       </div>
+
+      <MyFocusBar />
 
       {/* Tab Navigation */}
       <div className="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto">
@@ -896,7 +921,7 @@ export default function KnowledgePage() {
             })}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {GUIDES.map((guide, i) => <GuideCard key={i} guide={guide} />)}
+            {myGuides.map((guide, i) => <GuideCard key={i} guide={guide} />)}
           </div>
         </div>
       )}
@@ -909,7 +934,8 @@ export default function KnowledgePage() {
             <Button variant="secondary" size="sm"><Filter className="w-4 h-4" />Filter</Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {KNOWLEDGE_VIDEOS.map(video => <VideoCard key={video.id} video={video} />)}
+            {myVideos.length === 0 && <div className="md:col-span-2"><FocusEmpty what="videos" /></div>}
+            {myVideos.map(video => <VideoCard key={video.id} video={video} />)}
           </div>
           <Card className="p-5 bg-ocean-50 border-ocean-100">
             <div className="flex items-center gap-3">
@@ -935,8 +961,31 @@ export default function KnowledgePage() {
               <p className="text-xs text-amber-700 mt-0.5">This information is provided for guidance only. Always verify with official government sources and consult a trade compliance specialist before shipping.</p>
             </div>
           </div>
+          {checklist.length > 0 && (
+            <Card className="p-5">
+              <h3 className="font-semibold text-slate-900">Your license checklist</h3>
+              <p className="text-xs text-slate-500 mt-0.5 mb-4">From your registration. Update it any time in your profile.</p>
+              <div className="grid gap-4 md:grid-cols-2">
+                {checklist.map(g => (
+                  <div key={g.market}>
+                    <p className="text-sm font-semibold text-slate-800 mb-2">{MARKET_BY_ID[g.market]?.flag} {MARKET_BY_ID[g.market]?.label}</p>
+                    <ul className="space-y-1.5">
+                      {g.items.map(i => (
+                        <li key={i.item} className="flex items-start gap-2 text-sm">
+                          {i.have
+                            ? <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                            : <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
+                          <span className={i.have ? 'text-slate-600' : 'text-slate-900 font-medium'}>{i.item}{!i.have && <span className="text-amber-600 font-normal"> · still needed</span>}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {TRADE_REGULATIONS.map((reg) => (
+            {myRegulations.map((reg) => (
               <Card key={reg.country} className="p-5">
                 <div className="flex items-center gap-3 mb-3">
                   <span className="text-3xl">{reg.flag}</span>
@@ -1004,7 +1053,7 @@ export default function KnowledgePage() {
       {activeTab === 'certifications' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {CERTIFICATIONS.map(cert => (
+            {myCerts.map(cert => (
               <Card key={cert.code} className="p-5" hover>
                 <div className="flex items-start gap-4">
                   <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl border border-slate-100 bg-slate-50 flex-shrink-0">
@@ -1187,7 +1236,8 @@ export default function KnowledgePage() {
             </div>
           </Card>
           <div className="space-y-3">
-            {URNER_BARRY_SUMMARIES.map((report, i) => (
+            {myReports.length === 0 && <FocusEmpty what="market reports" />}
+            {myReports.map((report, i) => (
               <Card key={i} className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
@@ -1245,7 +1295,7 @@ export default function KnowledgePage() {
           </div>
 
           {/* Species Profile */}
-          <FishProfile sp={currentSpecies} />
+          {currentSpecies ? <FishProfile sp={currentSpecies} /> : <FocusEmpty what="species profiles" />}
         </div>
       )}
     </div>

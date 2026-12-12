@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { NEWS_ARTICLES } from '@/lib/data'
 import { formatRelativeTime, cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
+import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
+import { useProfileFilter, isRelevantNews } from '@/lib/profile'
 
 // Categories and regions are now defined inside the component to use t()
 
@@ -134,14 +136,18 @@ export default function NewsPage() {
     t('page.news.region.americas'), t('page.news.region.me'), t('page.news.region.africa')
   ]
 
+  const { profile, filter } = useProfileFilter()
+
+  const myArticles = useMemo(() => NEWS_ARTICLES.filter(a => isRelevantNews(filter, profile, a)), [filter, profile])
+
   const filteredArticles = useMemo(() => {
-    return NEWS_ARTICLES.filter(a => {
+    return myArticles.filter(a => {
       if (search && !a.title.toLowerCase().includes(search.toLowerCase()) &&
           !a.summary.toLowerCase().includes(search.toLowerCase())) return false
       if (selectedCategory !== t('page.news.filter.all') && a.category !== selectedCategory) return false
       return true
     })
-  }, [search, selectedCategory, selectedRegion, t])
+  }, [myArticles, search, selectedCategory, t])
 
   return (
     <div className="space-y-6">
@@ -164,6 +170,9 @@ export default function NewsPage() {
           </Button>
         </div>
       </div>
+
+      <MyFocusBar note={filter.active ? 'News about your species, plus regulation and market news for the markets you trade in.' : undefined} />
+      {filter.active && myArticles.length === 0 && <FocusEmpty what="news" />}
 
       {/* Weekly AI Briefing */}
       {showBriefing && (

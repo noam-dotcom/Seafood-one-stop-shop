@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { RECIPES } from '@/lib/data'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
+import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
 
 const DIFFICULTY_COLORS: Record<string, string> = {
   Easy: 'success',
@@ -160,7 +162,14 @@ export default function RecipesPage() {
   const [search, setSearch] = useState('')
   const [selectedSpecies, setSelectedSpecies] = useState('All')
 
-  const SPECIES_FILTER = ['All', 'Atlantic Salmon', 'Yellowfin Tuna', 'Tilapia', 'Shrimp', 'Lobster', 'Value Added Seafood']
+  const { filter } = useProfileFilter()
+  const SPECIES_FILTER = ['All', ...['Atlantic Salmon', 'Yellowfin Tuna', 'Tilapia', 'Shrimp', 'Lobster', 'Value Added Seafood'].filter(s => filter.species(s))]
+  const myDishes = TRENDING_DISHES.filter(d => filter.relevant(d.dish))
+  const q = search.trim().toLowerCase()
+  const recipes = RECIPES.filter(r =>
+    filter.species(r.species, r.name) &&
+    (selectedSpecies === 'All' || r.species === selectedSpecies) &&
+    (!q || r.name.toLowerCase().includes(q) || r.chef.toLowerCase().includes(q) || r.species.toLowerCase().includes(q)))
 
   return (
     <div className="space-y-6">
@@ -180,6 +189,8 @@ export default function RecipesPage() {
           </p>
         </div>
       </div>
+
+      <MyFocusBar />
 
       {/* Search */}
       <div className="flex gap-3">
@@ -224,7 +235,7 @@ export default function RecipesPage() {
           <h2 className="text-lg font-bold text-slate-900">{t('page.recipes.trending')}</h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {TRENDING_DISHES.map(dish => (
+          {myDishes.map(dish => (
             <Card key={dish.dish} className="p-3 text-center cursor-pointer" hover>
               <span className="text-3xl mb-2 block">{dish.emoji}</span>
               <p className="text-xs font-semibold text-slate-900 line-clamp-2 leading-tight mb-1">{dish.dish}</p>
@@ -267,7 +278,8 @@ export default function RecipesPage() {
           <Badge variant="default">{t('page.recipes.badge')}</Badge>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {RECIPES.map((recipe, i) => (
+          {recipes.length === 0 && <div className="md:col-span-2 lg:col-span-3"><FocusEmpty what="recipes" /></div>}
+          {recipes.map((recipe, i) => (
             <RecipeCard key={recipe.id} recipe={recipe} featured={i === 0} />
           ))}
         </div>

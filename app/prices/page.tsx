@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   TrendingUp, TrendingDown, BarChart3, RefreshCw, Globe2,
   ArrowUp, ArrowDown, Bell, Download, Bot, Activity, Clock
@@ -18,6 +18,8 @@ import { PRICE_DATA, TOP_SPECIES_TRADE, EXCHANGE_RATES } from '@/lib/data'
 import { PlatformCategoryBar } from '@/components/PlatformCategoryBar'
 import { AirFreightRates } from '@/components/AirFreightRates'
 import { formatPrice, cn } from '@/lib/utils'
+import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
 
 // ─── Comprehensive category price items (5-10 per category) ─────────────────
 interface PriceItem {
@@ -33,7 +35,7 @@ interface PriceItem {
   history: number[]  // 6 months
 }
 
-const ALL_PRICE_ITEMS: PriceItem[] = [
+const PRICE_ITEMS_CATALOG: PriceItem[] = [
   // ══ FROZEN SEAFOOD (10 items) ══════════════════════════════════════════════
   { id:'pi-fs-01', name:'Atlantic Salmon — Fillet IQF Skin-On',            icon:'🐟', category:'frozen-seafood',     speciesGroup:'Atlantic Salmon',      origin:'Norway',      processingType:'IQF Frozen',            price:5.85,    prev:5.72,    history:[5.20,5.35,5.48,5.60,5.72,5.85] },
   { id:'pi-fs-02', name:'Yellowfin Tuna — Loins Vacuum IQF',               icon:'🐠', category:'frozen-seafood',     speciesGroup:'Yellowfin Tuna',       origin:'Maldives',    processingType:'IQF Frozen',            price:6.40,    prev:6.15,    history:[5.80,5.95,6.05,6.15,6.25,6.40] },
@@ -194,7 +196,7 @@ const PRICE_VARIANTS: Record<string, { name: string; price: number; prev: number
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 // 0=off-season, 1=low, 2=available, 3=peak
-const SEASON_SPECIES = [
+const SEASON_SPECIES_CATALOG = [
   {
     id: 'salmon', label: 'Atlantic Salmon', icon: '🐟', color: '#f97316', type: 'Farmed',
     months: [2,2,3,3,2,2,3,3,3,3,3,2],
@@ -282,7 +284,17 @@ const CUSTOM_TOOLTIP = ({ active, payload, label }: any) => {
 
 export default function PricesPage() {
   const t = useT()
-  const [selectedSpecies, setSelectedSpecies] = useState('salmon')
+  const { profile, filter } = useProfileFilter()
+  // Everything below is limited to the user's species and product forms (guests see all).
+  const ALL_PRICE_ITEMS = useMemo(() => PRICE_ITEMS_CATALOG.filter(p =>
+    filter.species(p.speciesGroup, p.name) && filter.form(p.category)), [filter])
+  const followsId = (id: string) => !filter.active || filter.speciesIds.includes(id) ||
+    (id === 'value-added' && !!profile?.forms.includes('frozen-value-added'))
+  const SEASON_SPECIES = SEASON_SPECIES_CATALOG.filter(sp => followsId(sp.id))
+  const chartSpecies = PRICE_SPECIES.filter(s => followsId(s.id))
+  const trade = TOP_SPECIES_TRADE.filter(e => filter.species(e.species))
+  const [pickedSpecies, setSelectedSpecies] = useState('salmon')
+  const selectedSpecies = chartSpecies.some(s => s.id === pickedSpecies) ? pickedSpecies : (chartSpecies[0]?.id ?? '')
   const [selectedCurrency, setSelectedCurrency] = useState('USD')
   const [selectedUnit, setSelectedUnit] = useState('kg')
   const [timeRange, setTimeRange] = useState('12M')
@@ -328,8 +340,11 @@ export default function PricesPage() {
         </div>
       </div>
 
+      <MyFocusBar />
+
       {/* Category Bar */}
       <PlatformCategoryBar
+        only={profile?.forms}
         selected={priceCategory}
         onSelect={(cat) => { setPriceCategory(cat); setSelectedPriceItem(null) }}
         counts={{
@@ -551,6 +566,7 @@ export default function PricesPage() {
             {categories.map(cat => {
               const catItems = ALL_PRICE_ITEMS.filter(p => p.category === cat)
               const cs = CAT_STYLE[cat]
+              if (catItems.length === 0) return null
               return (
                 <div key={cat} className="space-y-3">
                   <div className={cn('flex items-center gap-2.5 px-3 py-2 rounded-xl border', cs.border, cs.bg)}>
@@ -568,6 +584,8 @@ export default function PricesPage() {
         )
       })()}
 
+      {filter.active && ALL_PRICE_ITEMS.length === 0 && <FocusEmpty what="price quotes" />}
+
       {/* Main Chart + Side Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
@@ -576,8 +594,19 @@ export default function PricesPage() {
               <div>
                 <h2 className="font-bold text-slate-900 flex items-center gap-2">
                   <span>{spec?.icon}</span>
-                  {spec?.label} — Annual Price Trend
+                  {spec ? `${spec.label} — Annual Price Trend` : 'Annual Price Trend'}
                 </h2>
+                {chartSpecies.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {chartSpecies.map(s => (
+                      <button key={s.id} onClick={() => setSelectedSpecies(s.id)}
+                        className={cn('px-2.5 py-1 rounded-full text-xs font-medium border transition-colors',
+                          s.id === selectedSpecies ? 'bg-ocean-600 border-ocean-600 text-white' : 'border-slate-200 text-slate-600 hover:border-slate-300')}>
+                        {s.icon} {s.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="text-sm text-slate-500 mt-0.5">{selectedData?.description} · {selectedCurrency}/{selectedUnit}</p>
               </div>
               <div className="flex gap-1">
@@ -763,13 +792,13 @@ export default function PricesPage() {
           <h2 className="font-bold text-slate-900 mb-1">Top Species — Global Trade Volume</h2>
           <p className="text-xs text-slate-500 mb-4">Annual volume in million metric tons</p>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={TOP_SPECIES_TRADE} layout="vertical">
+            <BarChart data={trade.length ? trade : TOP_SPECIES_TRADE} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={v => `${v}M`} />
               <YAxis type="category" dataKey="species" tick={{ fontSize: 11 }} width={65} />
               <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}M MT`, 'Volume']} contentStyle={{ borderRadius: '12px' }} />
               <Bar dataKey="volume" radius={[0, 6, 6, 0]}>
-                {TOP_SPECIES_TRADE.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                {(trade.length ? trade : TOP_SPECIES_TRADE).map((entry, i) => <Cell key={i} fill={entry.color} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -785,12 +814,12 @@ export default function PricesPage() {
               <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `$${v}`} />
               <Tooltip contentStyle={{ borderRadius: '12px' }} />
               <Legend wrapperStyle={{ fontSize: '11px' }} />
-              <Line type="monotone" dataKey="salmon"    stroke="#f97316" strokeWidth={2} dot={false} name="Salmon" />
-              <Line type="monotone" dataKey="yellowfin" stroke="#0ea5e9" strokeWidth={2} dot={false} name="YF Tuna" />
-              <Line type="monotone" dataKey="tilapia"   stroke="#059669" strokeWidth={2} dot={false} name="Tilapia" />
-              <Line type="monotone" dataKey="shrimp"    stroke="#f43f5e" strokeWidth={2} dot={false} name="Shrimp" />
-              <Line type="monotone" dataKey="lobster"   stroke="#dc2626" strokeWidth={2} dot={false} name="Lobster÷5" />
-              <Line type="monotone" dataKey="hamachi"   stroke="#8b5cf6" strokeWidth={2} dot={false} name="Hamachi" />
+              {([
+                ['salmon', '#f97316', 'Salmon'], ['yellowfin', '#0ea5e9', 'YF Tuna'], ['tilapia', '#059669', 'Tilapia'],
+                ['shrimp', '#f43f5e', 'Shrimp'], ['lobster', '#dc2626', 'Lobster÷5'], ['hamachi', '#8b5cf6', 'Hamachi'],
+              ] as const).filter(([id]) => followsId(id)).map(([id, color, name]) => (
+                <Line key={id} type="monotone" dataKey={id} stroke={color} strokeWidth={2} dot={false} name={name} />
+              ))}
             </LineChart>
           </ResponsiveContainer>
         </Card>

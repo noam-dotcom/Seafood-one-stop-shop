@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   Timer, Flame, MapPin, Package, ShieldCheck, Clock, Plus, Minus, X,
@@ -13,6 +13,8 @@ import { PlatformCategoryBar } from '@/components/PlatformCategoryBar'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { PlatformCategory } from '@/lib/data'
+import { MyFocusBar } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Reason = 'cancelled' | 'overstock' | 'shelf-life' | 'arrival' | 'season-end'
@@ -184,15 +186,16 @@ export default function LastMomentSellPage() {
 
   const remaining = (l: LiveLot) => (now === null ? Infinity : l.expiresAt - now)
 
-  const open = lots.filter(l => remaining(l) > 0 && l.availableMt > 0)
+  // Only lots for the user's species and product forms (guests see all)
+  const { profile, filter } = useProfileFilter()
+  const mine = lots.filter(l => filter.species(l.product, l.spec) && filter.form(l.category))
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: open.length }
-    for (const l of open) c[l.category] = (c[l.category] ?? 0) + 1
-    return c
-  }, [open])
+  const open = mine.filter(l => remaining(l) > 0 && l.availableMt > 0)
 
-  const visible = lots
+  const counts: Record<string, number> = { all: open.length }
+  for (const l of open) counts[l.category] = (counts[l.category] ?? 0) + 1
+
+  const visible = mine
     .filter(l => category === 'all' || l.category === category)
     .filter(l => !endingSoonOnly || (remaining(l) > 0 && remaining(l) < 6 * 3600_000))
     .sort((a, b) => {
@@ -266,8 +269,10 @@ export default function LastMomentSellPage() {
         </div>
       </div>
 
+      <MyFocusBar />
+
       {/* Category bar */}
-      <PlatformCategoryBar selected={category} onSelect={setCategory} counts={counts} />
+      <PlatformCategoryBar only={profile?.forms} selected={category} onSelect={setCategory} counts={counts} />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">

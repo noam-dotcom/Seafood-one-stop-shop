@@ -14,6 +14,10 @@ import { saveAdminProduct, generateProductId } from '@/lib/product-store'
 import { PlatformCategoryBar } from '@/components/PlatformCategoryBar'
 import { formatPrice, cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n'
+import { MyFocusBar } from '@/components/MyFocusBar'
+import { useProfileFilter } from '@/lib/profile'
+
+const normCert = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 // ─── Category → sub-type mapping (new 4-category taxonomy) ─────────────
 const SELL_SUBTYPES: Record<string, { label: string; options: string[] }[]> = {
@@ -111,7 +115,19 @@ function ListingForm() {
   const [nearExpiry, setNearExpiry] = useState(false)
   const [showAIPrice, setShowAIPrice] = useState(false)
   const [published, setPublished] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState('frozen-seafood')
+  const { profile, filter } = useProfileFilter()
+  const [pickedCategory, setSelectedCategory] = useState('frozen-seafood')
+  // Default to (and stay within) the product forms the seller registered
+  const selectedCategory = profile?.forms.length && !(profile.forms as string[]).includes(pickedCategory)
+    ? profile.forms[0]
+    : pickedCategory
+  // Product types for the seller's species; if none match in this category, offer them all
+  const allSubtypes = SELL_SUBTYPES[selectedCategory] ?? []
+  const mySubtypes = allSubtypes
+    .map(g => ({ ...g, options: g.options.filter(o => filter.species(o, g.label)) }))
+    .filter(g => g.options.length)
+  const subtypes = mySubtypes.length ? mySubtypes : allSubtypes
+  const myCerts = new Set((profile?.certifications ?? []).map(normCert))
   const [formData, setFormData] = useState({
     productName: '', subtype: '', origin: '', quantity: '',
     price: '', processingType: '', size: '', description: '',
@@ -267,6 +283,7 @@ function ListingForm() {
               <div className="col-span-2">
                 <label className="text-xs font-semibold text-slate-700 block mb-2">{t('page.sell.category')} * — Select the platform category</label>
                 <PlatformCategoryBar
+                  only={profile?.forms}
                   selected={selectedCategory}
                   onSelect={setSelectedCategory}
                   variant="tabs"
@@ -280,7 +297,7 @@ function ListingForm() {
                   onChange={e => updateField('subtype', e.target.value)}
                 >
                   <option value="">Select product type within category...</option>
-                  {(SELL_SUBTYPES[selectedCategory] ?? []).map(group => (
+                  {subtypes.map(group => (
                     <optgroup key={group.label} label={group.label}>
                       {group.options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                     </optgroup>
@@ -430,7 +447,7 @@ function ListingForm() {
                     key={cert.code}
                     className="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:border-ocean-300 hover:bg-ocean-50 transition-all"
                   >
-                    <input type="checkbox" className="rounded" />
+                    <input type="checkbox" className="rounded" defaultChecked={myCerts.has(normCert(cert.code))} />
                     <span className="text-lg">{cert.icon}</span>
                     <div>
                       <p className="text-xs font-semibold text-slate-900">{cert.code}</p>
@@ -501,6 +518,8 @@ function ListingForm() {
 export default function SellPage() {
   const t = useT()
   const [view, setView] = useState<'dashboard' | 'new'>('dashboard')
+  const { filter } = useProfileFilter()
+  const myListings = MY_LISTINGS.filter(l => filter.species(l.species, l.name))
 
   return (
     <div className="space-y-6">
@@ -529,6 +548,8 @@ export default function SellPage() {
           </Button>
         </div>
       </div>
+
+      <MyFocusBar />
 
       {view === 'dashboard' ? (
         <div className="space-y-6">
@@ -593,9 +614,9 @@ export default function SellPage() {
           <div>
             <h2 className="text-lg font-semibold text-slate-900 mb-4">{t('page.sell.myListings')}</h2>
             <div className="space-y-3">
-              {MY_LISTINGS.map(listing => (
-                <Card key={listing.id} className="p-5">
-                  <div className="flex items-center gap-4">
+              {myListings.map(listing => (
+                <Card key={listing.id} className="p-4 sm:p-5">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
                     <div className="w-12 h-12 bg-ocean-50 rounded-xl flex items-center justify-center text-2xl border border-ocean-100 flex-shrink-0">
                       {listing.image}
                     </div>
@@ -609,14 +630,14 @@ export default function SellPage() {
                           {listing.status}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
                         <span className="font-semibold text-slate-900">{formatPrice(listing.price)}/kg</span>
                         <span>{listing.stock.toLocaleString()} kg stock</span>
                         <span>👁 {listing.views.toLocaleString()} {t('page.sell.views')}</span>
                         <span>💬 {listing.inquiries} {t('page.sell.inquiries')}</span>
                       </div>
                     </div>
-                    <div className="flex gap-2 flex-shrink-0">
+                    <div className="flex gap-2 flex-shrink-0 w-full justify-end sm:w-auto">
                       <Button variant="ghost" size="sm">Edit</Button>
                       <Button variant="secondary" size="sm">Analytics</Button>
                     </div>

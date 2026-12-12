@@ -241,10 +241,10 @@ export default function AIPackagingDesigner() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-900 via-purple-900 to-blue-900 text-white p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-900 via-purple-900 to-blue-900 text-white p-5 sm:p-8">
         <div className="absolute inset-0 opacity-15" style={{ backgroundImage:'radial-gradient(circle at 30% 60%, #a78bfa 0%, transparent 50%), radial-gradient(circle at 80% 30%, #60a5fa 0%, transparent 40%)' }} />
         <div className="relative flex items-start gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-400 to-blue-600 flex items-center justify-center shadow-xl shrink-0">
+          <div className="hidden sm:flex w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-400 to-blue-600 items-center justify-center shadow-xl shrink-0">
             <Palette className="w-9 h-9 text-white" />
           </div>
           <div className="flex-1">
@@ -252,11 +252,11 @@ export default function AIPackagingDesigner() {
               <span className="px-2.5 py-0.5 bg-violet-500/30 border border-violet-400/40 rounded-full text-violet-200 text-xs font-bold">AI POWERED</span>
               <span className="px-2.5 py-0.5 bg-emerald-500/30 border border-emerald-400/40 rounded-full text-emerald-200 text-xs font-bold">LIVE DEMO</span>
             </div>
-            <h2 className="text-3xl font-bold">AI Packaging Designer</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold">AI Packaging Designer</h2>
             <p className="text-purple-200 mt-1">Country-compliant packaging mockups with print-ready files — generated in seconds</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {['🌍 9+ Country Label Standards','📋 Auto Compliance Check','🖼️ JPG Preview + Print PDF','🏷️ 6 Packaging Formats','⚡ Generated in < 30 sec'].map(p => (
-                <span key={p} className="px-3 py-1.5 bg-white/10 border border-white/20 rounded-full text-sm backdrop-blur-sm">{p}</span>
+                <span key={p} className="px-3 py-1.5 bg-white/10 border border-white/20 rounded-full text-xs sm:text-sm backdrop-blur-sm">{p}</span>
               ))}
             </div>
           </div>
