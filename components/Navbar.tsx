@@ -6,8 +6,10 @@ import { usePathname } from 'next/navigation'
 import {
   ShoppingCart, TrendingUp, Newspaper, BookOpen,
   Bell, Search, Globe, ChevronDown, Menu, X, User, Waves,
-  BarChart3, UserPlus, Users, Timer, Wrench,
+  BarChart3, UserPlus, Users, Timer, Wrench, LogIn, LogOut,
 } from 'lucide-react'
+import { authClient } from '@/lib/auth-client'
+import { signOut } from '@/components/AccountSync'
 import { cn } from '@/lib/utils'
 import { useLanguage, useT, SUPPORTED_LANGUAGES, ENGLISH_ONLY, type LangCode } from '@/lib/i18n'
 import { useProfile, isBuyer, isSeller, type UserProfile } from '@/lib/profile'
@@ -33,6 +35,7 @@ export default function Navbar() {
   const t = useT()
   const { lang, setLang } = useLanguage()
   const profile = useProfile()
+  const { data: session } = authClient.useSession()
   const navItems = navFor(profile)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
@@ -114,8 +117,15 @@ export default function Navbar() {
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
 
-              {/* Register (guests only) */}
-              {!profile && (
+              {/* Log in + Register (guests only) */}
+              {!session && (
+                <Link href="/login"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-slate-600 text-sm font-medium hover:bg-slate-100 transition-colors">
+                  <LogIn className="w-4 h-4" />
+                  <span className="hidden md:inline xl:hidden 2xl:inline">Log in</span>
+                </Link>
+              )}
+              {!session && (
                 <Link href="/register"
                   className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg border border-ocean-300 text-ocean-700 text-sm font-medium hover:bg-ocean-50 transition-colors">
                   <UserPlus className="w-4 h-4" />
@@ -163,6 +173,19 @@ export default function Navbar() {
                 <UserPlus className="w-5 h-5 text-ocean-600" />
                 {profile ? 'Edit my profile' : t('nav.register')}
               </Link>
+              {session ? (
+                <button onClick={() => { setMobileOpen(false); signOut() }}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium w-full text-slate-600 hover:bg-slate-50 transition-all">
+                  <LogOut className="w-5 h-5 text-slate-500" />
+                  Log out
+                </button>
+              ) : (
+                <Link href="/login" onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium w-full text-slate-700 hover:bg-slate-50 transition-all">
+                  <LogIn className="w-5 h-5 text-slate-500" />
+                  Log in
+                </Link>
+              )}
             </nav>
           </div>
         </div>

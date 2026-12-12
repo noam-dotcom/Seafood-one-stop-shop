@@ -1,6 +1,8 @@
 'use client'
 // ─── USER PROFILE — who the user is, and what the app should show them ──────
-// The registration wizard writes one profile per device (localStorage). Every
+// Each account's profile is stored on the server (/api/profile, Postgres) and
+// cached on the device (localStorage) so pages can read it instantly. Signing in
+// loads it, signing out clears it (components/AccountSync.tsx). Every
 // page reads it through useProfile() and keeps only content that matches the
 // user's species (from registration, plus any they add later) and product forms.
 
@@ -201,11 +203,33 @@ function subscribe(cb: () => void) {
   return () => { window.removeEventListener(EVENT, cb); window.removeEventListener('storage', onStorage) }
 }
 
-export function saveProfile(p: UserProfile) {
+// True while a user is signed in: local changes are then also saved to their account.
+let syncToServer = false
+export function setProfileSync(on: boolean) { syncToServer = on }
+
+/** Saves the profile to the signed-in user's account. Throws if the server refuses. */
+export async function pushProfile(p: UserProfile): Promise<void> {
+  const res = await fetch('/api/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(p),
+  })
+  if (!res.ok) throw new Error(`Saving profile failed (${res.status})`)
+}
+
+/** Saves to this device and, when signed in, to the account (unless local: true). */
+export function saveProfile(p: UserProfile, opts?: { local?: boolean }) {
+  const stamped = { ...p, updatedAt: new Date().toISOString() }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...p, updatedAt: new Date().toISOString() }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stamped))
   } catch { /* storage unavailable: profile lives for this page view only */ }
   window.dispatchEvent(new Event(EVENT))
+  if (syncToServer && !opts?.local) pushProfile(stamped).catch(err => console.error(err))
+}
+
+/** The profile cached on this device, read outside React. */
+export function currentProfile(): UserProfile | null {
+  return readProfile()
 }
 
 export function clearProfile() {

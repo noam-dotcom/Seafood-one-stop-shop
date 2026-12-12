@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { signOut } from '@/components/AccountSync'
 import {
   Bell, Shield, Package, DollarSign, MessageSquare, Star, Globe2,
   Activity, CheckCircle, Clock, FileText, Heart, LogOut, ChevronRight,
@@ -18,7 +19,7 @@ import {
 } from '@/lib/widgetDefs'
 import { useT } from '@/lib/i18n'
 import {
-  useProfile, clearProfile, isBuyer, isSeller, SPECIES_BY_ID, PRODUCT_FORMS, MARKET_BY_ID,
+  useProfile, isBuyer, isSeller, SPECIES_BY_ID, PRODUCT_FORMS, MARKET_BY_ID,
   MARKET_REQUIREMENTS, type UserProfile,
 } from '@/lib/profile'
 
@@ -244,9 +245,6 @@ function WidgetPickerPanel({
 export default function DashboardPage() {
   const profile = useProfile()
   const USER_PROFILE = headerFor(profile)
-  const signOut = () => {
-    if (window.confirm('Remove your profile from this device? SeaHub will show everything again until you register.')) clearProfile()
-  }
   const [activeTab, setActiveTab]         = useState('Overview')
   const [pickerOpen, setPickerOpen]       = useState(false)
   const [activeWidgetIds, setActiveWidgetIds] = useState<Set<string>>(new Set(DEFAULT_WIDGETS))
@@ -331,8 +329,8 @@ export default function DashboardPage() {
             <div className="flex gap-2">
               <Link href="/register"><Button variant="secondary" size="sm"><Edit className="w-4 h-4" /> {profile ? 'Edit Profile' : 'Create Profile'}</Button></Link>
               {profile && (
-                <Button variant="ghost" size="sm" className="text-slate-400" onClick={signOut} aria-label="Remove profile from this device">
-                  <LogOut className="w-4 h-4" />
+                <Button variant="ghost" size="sm" className="text-slate-400" onClick={() => signOut()} aria-label="Log out">
+                  <LogOut className="w-4 h-4" /> Log out
                 </Button>
               )}
             </div>

@@ -5,14 +5,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ShoppingCart, TrendingUp, Repeat, ArrowLeft, ArrowRight, CheckCircle, AlertCircle,
-  Building2, Fish, Globe2, FileCheck2, Award, Shield, Lock,
+  Building2, Fish, Globe2, FileCheck2, Award, Shield, Lock, KeyRound, Eye, EyeOff, Loader2,
 } from 'lucide-react'
+import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 import AdminLoginModal from '@/components/AdminLoginModal'
 import {
   SPECIES_CATALOG, PRODUCT_FORMS, BUSINESS_TYPES, ANNUAL_VOLUMES, MARKETS, MARKET_BY_ID,
   MARKET_REQUIREMENTS, CERTIFICATIONS_LIST, INCOTERMS, ORIGIN_COUNTRIES,
-  emptyProfile, saveProfile, useProfile, isBuyer, isSeller,
+  emptyProfile, saveProfile, pushProfile, useProfile, isBuyer, isSeller,
   type Role, type UserProfile, type LicenseStatus,
 } from '@/lib/profile'
 import type { PlatformCategory } from '@/lib/data'
@@ -33,6 +34,9 @@ const STEPS = [
   { label: 'Licenses',  icon: FileCheck2 },
   { label: 'Standards', icon: Award },
 ]
+// New users finish by choosing how they will log in.
+const ACCOUNT_STEP = { label: 'Login', icon: KeyRound }
+const USERNAME_RE = /^[a-zA-Z0-9_.]{3,30}$/
 
 type Errors = Record<string, string>
 
@@ -156,6 +160,20 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
   const [errors, setErrors] = useState<Errors>({})
   const [agreed, setAgreed] = useState(editing)
   const [adminOpen, setAdminOpen] = useState(false)
+  const { data: session } = authClient.useSession()
+  // Signed-in users already have a login; everyone else creates one in the last step.
+  // (Once this wizard creates the account the user is signed in: keep the step until it finishes.)
+  const [creatingAccount, setCreatingAccount] = useState(false)
+  const needsAccount = !editing && (!session || creatingAccount)
+  const steps = needsAccount ? [...STEPS, ACCOUNT_STEP] : STEPS
+  const last = steps.length - 1
+  const [login, setLogin] = useState({ username: '', password: '', confirm: '' })
+  const [showPw, setShowPw] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const setLoginField = (k: keyof typeof login, v: string) => {
+    setLogin(l => ({ ...l, [k]: v }))
+    setErrors(e => { const n = { ...e }; delete n[k]; delete n.submit; return n })
+  }
 
   const buyer = isBuyer(p)
   const seller = isSeller(p)
@@ -197,23 +215,54 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
     if (s === 4) {
       if (!p.licenses.trade) e.trade = 'Required'
     }
-    if (s === 5) {
+    if (s === last && !editing) {
       if (!agreed) e.agreed = 'Please accept the Terms and Privacy Policy'
+    }
+    if (s === 6 && needsAccount) {
+      if (!USERNAME_RE.test(login.username.trim())) e.username = '3–30 characters: letters, numbers, dot or underscore'
+      if (login.password.length < 8) e.password = 'At least 8 characters'
+      else if (login.password.length > 128) e.password = 'At most 128 characters'
+      if (login.confirm !== login.password) e.confirm = 'Passwords do not match'
     }
     return e
   }
 
-  const next = () => {
+  const next = async () => {
+    if (busy) return
     const e = validate(step)
     setErrors(e)
     if (Object.keys(e).length) return
-    if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0 }) }
-    else {
-      const saved = { ...p, extraSpecies: p.extraSpecies.filter(id => !p.species.some(s => s.id === id)) }
+    if (step < last) { setStep(step + 1); window.scrollTo({ top: 0 }); return }
+
+    const saved = { ...p, extraSpecies: p.extraSpecies.filter(id => !p.species.some(s => s.id === id)) }
+    if (needsAccount) {
+      setBusy(true)
+      setCreatingAccount(true)
+      const { error } = await authClient.signUp.email({
+        email: p.email.trim(),
+        password: login.password,
+        name: p.contactName.trim(),
+        username: login.username.trim(),
+      })
+      if (error) {
+        setBusy(false)
+        setCreatingAccount(false)
+        const code = error.code ?? ''
+        if (code.includes('USERNAME')) setErrors({ username: error.message ?? 'Username is not available' })
+        else if (code.includes('USER_ALREADY_EXISTS') || code.includes('EMAIL')) setErrors({ submit: `An account with ${p.email.trim()} already exists. Log in instead, or go back and use another work email.` })
+        else if (code.includes('PASSWORD')) setErrors({ password: error.message ?? 'Choose a different password' })
+        else setErrors({ submit: error.message || 'Could not create your account. Please try again.' })
+        return
+      }
+      // Now signed in. If this upload fails, AccountSync retries from the device copy.
+      await pushProfile(saved).catch(err => console.error(err))
+      saveProfile(saved, { local: true })
+      setBusy(false)
+    } else {
       saveProfile(saved)
-      onDone(saved, editing)
-      window.scrollTo({ top: 0 })
     }
+    onDone(saved, editing)
+    window.scrollTo({ top: 0 })
   }
   const back = () => { setErrors({}); setStep(s => Math.max(0, s - 1)); window.scrollTo({ top: 0 }) }
 
@@ -236,11 +285,11 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
       {step > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
-            <span>Step {step} of {STEPS.length - 1} · {STEPS[step].label}</span>
-            <span>{Math.round((step / (STEPS.length - 1)) * 100)}%</span>
+            <span>Step {step} of {last} · {steps[step].label}</span>
+            <span>{Math.round((step / (last)) * 100)}%</span>
           </div>
           <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-            <div className="h-full bg-ocean-600 transition-all" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} />
+            <div className="h-full bg-ocean-600 transition-all" style={{ width: `${(step / (last)) * 100}%` }} />
           </div>
         </div>
       )}
@@ -494,6 +543,36 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
               </ul>
             </div>
 
+          </Section>
+        )}
+
+        {/* ── 6. Login (new users only) ── */}
+        {step === 6 && needsAccount && (
+          <Section title="Choose your login" sub="Use these to log in to your own SeaHub on any device.">
+            <Field label="Username" required hint="3–30 characters: letters, numbers, dot or underscore." error={errors.username}>
+              <input value={login.username} onChange={e => setLoginField('username', e.target.value)} autoComplete="username"
+                autoCapitalize="none" spellCheck={false} placeholder="e.g. dana.cohen" className={inputCls(errors.username)} />
+            </Field>
+            <Field label="Password" required hint="At least 8 characters." error={errors.password}>
+              <div className="relative">
+                <input type={showPw ? 'text' : 'password'} value={login.password} onChange={e => setLoginField('password', e.target.value)}
+                  autoComplete="new-password" className={cn(inputCls(errors.password), 'pr-11')} />
+                <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600">
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </Field>
+            <Field label="Confirm password" required error={errors.confirm}>
+              <input type={showPw ? 'text' : 'password'} value={login.confirm} onChange={e => setLoginField('confirm', e.target.value)}
+                autoComplete="new-password" className={inputCls(errors.confirm)} />
+            </Field>
+            <p className="text-xs text-slate-500">Your login email is {p.email || 'the work email from step 2'}.</p>
+          </Section>
+        )}
+
+        {step === last && (
+          <div className="mt-6 space-y-3">
             {!editing && (
               <Field label="" error={errors.agreed}>
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -502,7 +581,13 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
                 </label>
               </Field>
             )}
-          </Section>
+            {errors.submit && (
+              <p className="rounded-xl bg-red-50 border border-red-200 px-3 py-2.5 text-sm text-red-700 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{errors.submit}{' '}{errors.submit.includes('already exists') && <Link href="/login" className="font-semibold underline">Log in</Link>}</span>
+              </p>
+            )}
+          </div>
         )}
 
         {/* Nav buttons */}
@@ -516,13 +601,19 @@ function RegisterWizard({ existing, onDone }: { existing: UserProfile | null; on
               <ArrowLeft className="w-4 h-4" />Back
             </button>
           ) : null}
-          <button type="button" onClick={next} className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-ocean-600 px-5 py-3 text-sm font-semibold text-white hover:bg-ocean-700 transition-colors">
-            {step === STEPS.length - 1 ? (editing ? 'Save changes' : 'Create my profile') : 'Continue'}
-            {step < STEPS.length - 1 && <ArrowRight className="w-4 h-4" />}
+          <button type="button" onClick={next} disabled={busy} className="flex-1 disabled:opacity-60 flex items-center justify-center gap-1.5 rounded-xl bg-ocean-600 px-5 py-3 text-sm font-semibold text-white hover:bg-ocean-700 transition-colors">
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {step === last ? (editing ? 'Save changes' : needsAccount ? 'Create my account' : 'Create my profile') : 'Continue'}
+            {step < last && <ArrowRight className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
+      {step === 0 && !editing && (
+        <p className="mt-6 text-center text-sm text-slate-500">
+          Already have an account? <Link href="/login" className="font-semibold text-ocean-700 hover:underline">Log in</Link>
+        </p>
+      )}
       {step === 0 && (
         <p className="mt-6 text-center text-xs text-slate-400">
           Platform staff?{' '}
