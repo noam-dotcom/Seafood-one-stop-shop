@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   ShoppingCart, TrendingUp, Newspaper, BookOpen,
   Bell, Search, Globe, ChevronDown, Menu, X, User, Waves,
-  BarChart3, UserPlus, Users, Timer, Wrench, LogIn, LogOut,
+  BarChart3, UserPlus, Users, Timer, Wrench, LogIn, LogOut, Factory,
 } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { signOut } from '@/components/AccountSync'
@@ -20,6 +20,7 @@ const NAV_ITEMS: { tKey: string; href: string; icon: typeof ShoppingCart; color:
   { tKey: 'nav.sell',      href: '/marketplace/sell',      icon: TrendingUp,   color: 'text-emerald-600', activeBg: 'bg-emerald-600', for: 'seller' },
   { tKey: 'nav.lastMoment', href: '/marketplace/last-moment', icon: Timer,     color: 'text-rose-600',    activeBg: 'bg-rose-600' },
   { tKey: 'nav.groupBuy',  href: '/marketplace/group-buy', icon: Users,        color: 'text-violet-600',  activeBg: 'bg-violet-600', for: 'buyer' },
+  { tKey: 'nav.suppliers', href: '/suppliers',             icon: Factory,      color: 'text-teal-600',    activeBg: 'bg-teal-600', for: 'buyer' },
   { tKey: 'nav.prices',    href: '/prices',                icon: BarChart3,    color: 'text-purple-600',  activeBg: 'bg-purple-600' },
   { tKey: 'nav.news',      href: '/news',                  icon: Newspaper,    color: 'text-amber-600',   activeBg: 'bg-amber-500' },
   { tKey: 'nav.knowledge', href: '/knowledge',             icon: BookOpen,     color: 'text-sky-600',     activeBg: 'bg-sky-600' },

@@ -22,7 +22,7 @@ const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
 
   // ─── ENGLISH ────────────────────────────────────────────────────────
   en: {
-    'nav.buy': 'Buy', 'nav.sell': 'Sell', 'nav.groupBuy': 'Group Buy',
+    'nav.buy': 'Buy', 'nav.sell': 'Sell', 'nav.groupBuy': 'Group Buy', 'nav.suppliers': 'Suppliers',
     'nav.prices': 'Prices', 'nav.news': 'My News', 'nav.knowledge': 'Knowledge Center',
     'nav.lastMoment': 'Last Moment Sell', 'nav.supportTools': 'Support Tools',
     'nav.recipes': 'Recipes', 'nav.admin': 'Admin',

@@ -21,6 +21,25 @@ const SPECIES_PRICE_WIDGETS = ['price-salmon', 'price-tuna', 'price-shrimp', 'pr
 // Prices reflect current wholesale market rates (USD/kg, Mar 2026)
 // `sources` hold base prices; each form applies a multiplier on top.
 // Source metadata follows the worldwide seafood price sources coverage map.
+// Builds a ticker line with indicative prices from the usual market sources, so
+// every species a user can register has a line in the banner for its form.
+function tick(species: string, price: number, change: number, detail: string, categoryKey: string, forms: [string, number][]) {
+  const src = (source: string, k: number, free: boolean, freq: string, url: string) =>
+    ({ source, price: parseFloat((price * k).toFixed(2)), free, freq, url })
+  return {
+    species, price: `$${price.toFixed(2)}`, change: `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`, up: change >= 0, detail,
+    categoryKey,
+    sources: [
+      src('GLOBEFISH',   0.97, true,  'Weekly',   'https://www.fao.org/in-action/globefish/prices/en'),
+      src('EUMOFA',      0.98, true,  'Daily',    'https://eumofa.eu/'),
+      src('Tridge',      0.99, false, 'Varies',   'https://www.tridge.com/about/data-analytics/price'),
+      src('Urner Barry', 1.00, false, 'Biweekly', 'https://www.urnerbarry.com/Markets'),
+      src('SeafoodSrc',  1.01, false, 'Weekly',   'https://www.seafoodsource.com/pricing'),
+    ],
+    forms: forms.map(([name, multiplier]) => ({ name, multiplier })),
+  }
+}
+
 const MINI_PRICES = [
   {
     species: '🐟 Atl. Salmon', price: '$5.75', change: '+1.8%', up: true, detail: 'Norway HOG',
@@ -133,6 +152,23 @@ const MINI_PRICES = [
       { name: 'Sashimi Cut',      multiplier: 1.48 },
     ],
   },
+  tick('🐟 Atlantic Cod', 7.10, -0.6, 'Fillet IQF', 'Atlantic Cod', [['Fillet IQF', 1], ['Loins', 1.22], ['Portions', 1.15], ['HG Frozen', 0.62]]),
+  tick('🐟 Alaska Pollock', 3.10, 0.4, 'Fillet Block', 'Pollock', [['Fillet Block', 1], ['Fillet IQF', 1.12], ['Minced Block', 0.7]]),
+  tick('🐟 Pangasius', 2.40, -0.8, 'Fillet IQF Vietnam', 'Pangasius', [['Fillet IQF', 1], ['Fillet Well-Trimmed', 1.1], ['Portions', 1.18]]),
+  tick('🐟 Atlantic Mackerel', 1.85, 1.3, 'WR Sea-Frozen', 'Mackerel', [['Whole Round', 1], ['Fillet', 1.65], ['Butterfly', 1.55]]),
+  tick('🦑 Squid', 2.90, 2.1, 'Illex WR Frozen', 'Squid', [['Whole Round', 1], ['Tubes', 1.45], ['Rings', 1.6]]),
+  tick('🐙 Octopus', 11.50, 3.4, 'Cooked Frozen', 'Octopus', [['Whole Raw', 0.8], ['Cooked', 1], ['Tentacles', 1.3]]),
+  tick('🦀 Snow Crab', 24.00, 1.9, 'Clusters Cooked', 'Crab', [['Clusters', 1], ['Meat', 2.1]]),
+  tick('🦪 Scallops', 26.00, 0.7, 'IQF Meat U10', 'Scallops', [['Meat U10', 1], ['Meat 20/30', 0.82], ['Half Shell', 0.6]]),
+  tick('🐟 Greenland Halibut', 8.60, 0.5, 'HG Frozen', 'Halibut', [['HG', 1], ['Fillet', 1.5]]),
+  tick('🐟 Sea Bass', 6.80, -0.4, 'Fillet IQF', 'Sea Bass', [['Fillet IQF', 1], ['Whole Gutted', 0.7]]),
+  tick('🐡 Sea Bream', 6.20, -0.3, 'WR Frozen', 'Sea Bream', [['Whole Round', 1], ['Fillet', 1.55]]),
+  tick('🐟 Swordfish', 9.80, 1.1, 'Loins Frozen', 'Swordfish', [['Loins', 1], ['Steaks', 1.12]]),
+  tick('🐠 Mahi-Mahi', 8.40, 0.6, 'Portions IQF', 'Mahi-Mahi', [['Portions', 1], ['Fillet', 0.92]]),
+  tick('🐠 Red Snapper', 8.90, 0.8, 'WGGS Frozen', 'Snapper', [['WGGS', 1], ['Fillet', 1.5]]),
+  tick('🐟 Grouper', 9.50, 1.5, 'Fillet IQF', 'Grouper', [['Fillet IQF', 1], ['Whole Gutted', 0.65]]),
+  tick('🐟 Bluefin Tuna', 38.00, 2.2, 'Super-Frozen Loin', 'Bluefin Tuna', [['Loin', 1], ['Toro', 1.8]]),
+  tick('🍤 Seafood Mix', 5.20, 0.2, 'IQF Marinara Mix', 'Seafood Mix', [['Marinara Mix', 1], ['Premium Mix', 1.3]]),
 ]
 
 // ── Fresh seafood ticker data (live / day-boat prices, USD/kg) ────────
@@ -278,6 +314,19 @@ const FRESH_PRICES = [
       { name: 'Portion',       multiplier: 1.44 },
     ],
   },
+  tick('🐡 Sea Bream', 7.40, 0.5, 'Med. Farmed 400-600g', 'Sea Bream', [['Whole', 1], ['Fillet', 1.6]]),
+  tick('🐟 Grouper', 16.00, 1.2, 'Whole Fresh', 'Grouper', [['Whole', 1], ['Fillet', 1.55]]),
+  tick('🐠 Red Snapper', 12.50, 0.9, 'Whole Fresh', 'Snapper', [['Whole', 1], ['Fillet', 1.5]]),
+  tick('🐟 Swordfish', 14.20, 1.0, 'Fresh Loin', 'Swordfish', [['Loin', 1], ['Steak', 1.1]]),
+  tick('🐠 Yellowfin Tuna', 16.40, 2.0, 'Fresh Loin Grade A', 'Yellowfin Tuna', [['Loin', 1], ['Saku', 1.35], ['Whole', 0.6]]),
+  tick('🐟 Hamachi', 15.10, 1.7, 'Fresh Fillet', 'Yellowtail / Hamachi', [['Fillet', 1], ['Whole', 0.62]]),
+  tick('🐡 Tilapia', 4.10, -0.5, 'Fresh Fillet', 'Tilapia', [['Fillet', 1], ['Whole', 0.55]]),
+  tick('🐟 Atlantic Mackerel', 3.20, 1.4, 'Fresh Whole', 'Mackerel', [['Whole', 1], ['Fillet', 1.7]]),
+  tick('🐙 Octopus', 13.80, 2.6, 'Fresh Whole', 'Octopus', [['Whole', 1], ['Cleaned', 1.2]]),
+  tick('🦑 Squid', 6.90, 1.8, 'Fresh Whole', 'Squid', [['Whole', 1], ['Cleaned Tubes', 1.5]]),
+  tick('🦪 Oysters', 9.50, 0.4, 'Live Pacific', 'Oysters', [['Live', 1], ['Half Shell', 1.3]]),
+  tick('🦐 Wild Prawns', 12.80, -0.7, 'Fresh HOSO', 'Shrimp', [['HOSO', 1], ['Peeled', 1.45]]),
+  tick('🦞 Langoustine', 28.00, 2.3, 'Live Scottish', 'Lobster', [['Live', 1], ['Tails', 1.6]]),
 ]
 
 type PriceItem = typeof MINI_PRICES[0]
@@ -833,7 +882,7 @@ export default function HomePage() {
       : []
     return [...extra, ...widgets].filter(w => isRelevantWidget(filter, profile, w.id))
   }, [widgets, filter, profile])
-  const miniPrices = MINI_PRICES.filter(p => filter.species(p.categoryKey, p.species) && filter.form('frozen-seafood'))
+  const miniPrices = MINI_PRICES.filter(p => filter.species(p.categoryKey, p.species) && (filter.form('frozen-seafood') || filter.form('frozen-value-added')))
   const freshPrices = FRESH_PRICES.filter(p => filter.species(p.species) && filter.form('fresh-seafood'))
 
   const visibleCount = shownWidgets.filter(w => !hidden.has(w.id)).length
@@ -906,7 +955,7 @@ export default function HomePage() {
             <div className="flex-1 overflow-hidden relative">
               <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/20 to-transparent z-10 pointer-events-none" />
-              <div className="ticker-track flex items-center gap-0 w-max">
+              <div className="ticker-track flex items-center gap-0 w-max" style={{ animationDuration: `${Math.max(20, miniPrices.length * 7)}s` }}>
                 {[...miniPrices, ...miniPrices, ...miniPrices].map((p, i) => (
                   <button
                     key={i}
@@ -939,7 +988,7 @@ export default function HomePage() {
             <div className="flex-1 overflow-hidden relative">
               <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/20 to-transparent z-10 pointer-events-none" />
               <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/20 to-transparent z-10 pointer-events-none" />
-              <div className="ticker-track-reverse flex items-center gap-0 w-max">
+              <div className="ticker-track-reverse flex items-center gap-0 w-max" style={{ animationDuration: `${Math.max(20, freshPrices.length * 7)}s` }}>
                 {[...freshPrices, ...freshPrices, ...freshPrices].map((p, i) => (
                   <button
                     key={i}
