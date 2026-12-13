@@ -20,6 +20,7 @@ import { AirFreightRates } from '@/components/AirFreightRates'
 import { formatPrice, cn } from '@/lib/utils'
 import { MyFocusBar, FocusEmpty } from '@/components/MyFocusBar'
 import { useProfileFilter } from '@/lib/profile'
+import { ProducerPrices } from '@/components/ProducerPrices'
 
 // ─── Comprehensive category price items (5-10 per category) ─────────────────
 interface PriceItem {
@@ -325,7 +326,7 @@ export default function PricesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{t('page.prices.title')}</h1>
-          <p className="text-slate-500 text-sm mt-1 flex items-center gap-1.5">
+          <p className="text-slate-500 text-sm mt-1 flex items-center gap-1.5" suppressHydrationWarning>
             <Activity className="w-3.5 h-3.5 text-emerald-500" />
             7 species · Full variant pricing · Live market data
             <span className="text-slate-300">·</span>
@@ -341,6 +342,8 @@ export default function PricesPage() {
       </div>
 
       <MyFocusBar />
+
+      <ProducerPrices profile={profile} />
 
       {/* Category Bar */}
       <PlatformCategoryBar

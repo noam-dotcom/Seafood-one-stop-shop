@@ -249,8 +249,9 @@ export default function LastMomentSellPage() {
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">{t('nav.lastMoment')}</h1>
           <p className="text-rose-100 text-sm sm:text-base max-w-2xl leading-relaxed">
-            Cancelled orders, overstock and short-shelf-life lots that suppliers need to move now, at prices
-            below market. Every offer closes when its timer runs out.
+            Raw material close to its expiry date, cancelled orders and overstock that buyers and sellers need to
+            move now. Sell it fast to SeaHub&apos;s listed value-added seafood producers, below market price. Every offer
+            closes when its timer runs out.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
             {[
@@ -321,8 +322,8 @@ export default function LastMomentSellPage() {
         <h2 className="font-bold text-slate-900 mb-4">How Last Moment Sell works</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           {[
-            { icon: Timer,       title: 'Time-limited offers', body: 'Suppliers list lots they must move fast, with a discounted price and a closing time.' },
-            { icon: CheckCircle, title: 'Reserve in one step', body: 'Pick a quantity from the minimum order upward. The supplier confirms within 2 hours.' },
+            { icon: Timer,       title: 'Time-limited offers', body: 'Buyers and sellers list raw material they must move fast, with a discounted price and a closing time.' },
+            { icon: CheckCircle, title: 'Reserve in one step', body: 'Value-added producers reserve a quantity from the minimum order upward. The lister confirms within 2 hours.' },
             { icon: ShieldCheck, title: 'Trade Guarantee',     body: 'Payment is held by SeaHub until the goods are released to you, as with every SeaHub trade.' },
           ].map(s => (
             <div key={s.title} className="flex gap-3">

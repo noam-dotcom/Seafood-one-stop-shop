@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ADMIN_EVENT } from '@/lib/use-admin'
 import { Database, Eye, EyeOff, Lock, AlertCircle, X } from 'lucide-react'
 
 export default function AdminLoginModal({ onClose }: { onClose: () => void }) {
@@ -24,6 +25,7 @@ export default function AdminLoginModal({ onClose }: { onClose: () => void }) {
       })
       if (res.ok) {
         setAdminPass('')
+        window.dispatchEvent(new Event(ADMIN_EVENT))
         onClose()
         router.push('/admin')
         return

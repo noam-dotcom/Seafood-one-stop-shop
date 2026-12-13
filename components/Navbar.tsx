@@ -6,29 +6,40 @@ import { usePathname } from 'next/navigation'
 import {
   ShoppingCart, TrendingUp, Newspaper, BookOpen,
   Bell, Search, Globe, ChevronDown, Menu, X, User, Waves,
-  BarChart3, UserPlus, Users, Timer, Wrench, LogIn, LogOut, Factory,
+  BarChart3, UserPlus, Users, Timer, Wrench, LogIn, LogOut, Factory, ShieldCheck,
 } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { signOut } from '@/components/AccountSync'
 import { cn } from '@/lib/utils'
+import { useIsAdmin } from '@/lib/use-admin'
 import { useLanguage, useT, SUPPORTED_LANGUAGES, ENGLISH_ONLY, type LangCode } from '@/lib/i18n'
 import { useProfile, isBuyer, isSeller, type UserProfile } from '@/lib/profile'
 
-/** `for` limits an item to buyers or sellers; guests see everything. */
-const NAV_ITEMS: { tKey: string; href: string; icon: typeof ShoppingCart; color: string; activeBg: string; for?: 'buyer' | 'seller' }[] = [
-  { tKey: 'nav.buy',       href: '/marketplace/buy',       icon: ShoppingCart, color: 'text-ocean-600',   activeBg: 'bg-ocean-600', for: 'buyer' },
-  { tKey: 'nav.sell',      href: '/marketplace/sell',      icon: TrendingUp,   color: 'text-emerald-600', activeBg: 'bg-emerald-600', for: 'seller' },
-  { tKey: 'nav.lastMoment', href: '/marketplace/last-moment', icon: Timer,     color: 'text-rose-600',    activeBg: 'bg-rose-600' },
-  { tKey: 'nav.groupBuy',  href: '/marketplace/group-buy', icon: Users,        color: 'text-violet-600',  activeBg: 'bg-violet-600', for: 'buyer' },
-  { tKey: 'nav.suppliers', href: '/suppliers',             icon: Factory,      color: 'text-teal-600',    activeBg: 'bg-teal-600', for: 'buyer' },
-  { tKey: 'nav.prices',    href: '/prices',                icon: BarChart3,    color: 'text-purple-600',  activeBg: 'bg-purple-600' },
-  { tKey: 'nav.news',      href: '/news',                  icon: Newspaper,    color: 'text-amber-600',   activeBg: 'bg-amber-500' },
-  { tKey: 'nav.knowledge', href: '/knowledge',             icon: BookOpen,     color: 'text-sky-600',     activeBg: 'bg-sky-600' },
-  { tKey: 'nav.supportTools', href: '/support-tools',      icon: Wrench,       color: 'text-slate-600',   activeBg: 'bg-slate-600' },
+/**
+ * Who sees each menu item. The administrator sees everything.
+ * buyer / seller: logged-in users with that role (role "both" sees both sets).
+ * guest: visitors who are not logged in.
+ */
+type Audience = 'buyer' | 'seller' | 'guest'
+const NAV_ITEMS: { tKey: string; href: string; icon: typeof ShoppingCart; color: string; activeBg: string; show: Audience[] }[] = [
+  { tKey: 'nav.buy',       href: '/marketplace/buy',       icon: ShoppingCart, color: 'text-ocean-600',   activeBg: 'bg-ocean-600',   show: ['buyer'] },
+  { tKey: 'nav.sell',      href: '/marketplace/sell',      icon: TrendingUp,   color: 'text-emerald-600', activeBg: 'bg-emerald-600', show: ['seller'] },
+  { tKey: 'nav.groupBuy',  href: '/marketplace/group-buy', icon: Users,        color: 'text-violet-600',  activeBg: 'bg-violet-600',  show: ['buyer'] },
+  { tKey: 'nav.lastMoment', href: '/marketplace/last-moment', icon: Timer,     color: 'text-rose-600',    activeBg: 'bg-rose-600',    show: ['buyer', 'seller', 'guest'] },
+  { tKey: 'nav.suppliers', href: '/suppliers',             icon: Factory,      color: 'text-teal-600',    activeBg: 'bg-teal-600',    show: ['buyer'] },
+  { tKey: 'nav.prices',    href: '/prices',                icon: BarChart3,    color: 'text-purple-600',  activeBg: 'bg-purple-600',  show: ['buyer', 'seller', 'guest'] },
+  { tKey: 'nav.news',      href: '/news',                  icon: Newspaper,    color: 'text-amber-600',   activeBg: 'bg-amber-500',   show: ['buyer', 'seller', 'guest'] },
+  { tKey: 'nav.knowledge', href: '/knowledge',             icon: BookOpen,     color: 'text-sky-600',     activeBg: 'bg-sky-600',     show: ['buyer', 'seller', 'guest'] },
+  { tKey: 'nav.supportTools', href: '/support-tools',      icon: Wrench,       color: 'text-slate-600',   activeBg: 'bg-slate-600',   show: ['buyer', 'seller', 'guest'] },
+  { tKey: 'nav.admin',     href: '/admin',                 icon: ShieldCheck,  color: 'text-gray-700',    activeBg: 'bg-gray-700',    show: [] },
 ]
 
-const navFor = (profile: UserProfile | null) => NAV_ITEMS.filter(item =>
-  !profile || !item.for || (item.for === 'buyer' ? isBuyer(profile) : isSeller(profile)))
+function navFor(admin: boolean, loggedIn: boolean, profile: UserProfile | null) {
+  if (admin) return NAV_ITEMS
+  const audience: Audience[] = !loggedIn || !profile ? ['guest']
+    : [...(isBuyer(profile) ? ['buyer' as const] : []), ...(isSeller(profile) ? ['seller' as const] : [])]
+  return NAV_ITEMS.filter(item => item.show.some(a => audience.includes(a)))
+}
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 export default function Navbar() {
@@ -36,8 +47,9 @@ export default function Navbar() {
   const t = useT()
   const { lang, setLang } = useLanguage()
   const profile = useProfile()
-  const { data: session } = authClient.useSession()
-  const navItems = navFor(profile)
+  const { data: session, isPending: sessionPending } = authClient.useSession()
+  const admin = useIsAdmin()
+  const navItems = navFor(admin, !!session || sessionPending, profile)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
 
